@@ -4,7 +4,7 @@
 > Status legend: ⬜ not started · 🔄 in progress · ✅ done · 🟡 done with gaps (see notes) · ❌ blocked
 
 **Track:** Build with Bittensor Subnets · **Hackathon deadline:** Jan 12, 2027 (time TBC) · **Internal v1:** Dec 19 · **Final update:** Jan 9–10
-**Live URL:** _tbd_ · **Repo:** _tbd_ · **Demo video:** _tbd_ · **Pitch deck:** _tbd_ · **HackQuest page:** _tbd_
+**Live URL:** _tbd_ · **Repo:** https://github.com/Sirhid24k/alphabrief · **Demo video:** _tbd_ · **Pitch deck:** _tbd_ · **HackQuest page:** _tbd_
 
 ---
 
@@ -12,7 +12,7 @@
 | # | Date | Session | Keys & credits needed | Status | Commit | Notes / blockers |
 |---|---|---|---|---|---|---|
 | 00 | Dec 2 | Day 0 — accounts & keys (manual, see START-HERE.md) | All (create accounts; top up later) | 🔄 | – | GitHub account confirmed (`Sirhid24k`). The other accounts and keys are Sirhid's to confirm; Session 01 needed none of them. |
-| 01 | Dec 2 (planned Dec 3) | Scaffold, CI, disclosure | GitHub | 🟡 | _pending_ | All 7 local tasks done and verified. Gap: task 8 (push + CI green) waits on the public GitHub repo, which did not exist yet. See "Session 01 notes". |
+| 01 | Dec 2 (planned Dec 3) | Scaffold, CI, disclosure | GitHub | 🟡 | `6c14ba1` | All 8 tasks done; pushed to the public repo. Gap: CI has not reported green yet (GitHub started no run for the repo's very first push). See "Session 01 notes". |
 | 02 | Dec 4 | Supabase schema + Taostats ingestion | Supabase, Taostats | ⬜ | | |
 | 03 | Dec 5 | FastAPI chain service (bittensor SDK, Finney read-only) | none | ⬜ | | |
 | 04 | Dec 6 | Subnet explorer UI + metrics | – | ⬜ | | |
@@ -50,7 +50,7 @@
 ## Submission requirements tracker
 | Requirement | Session | Status | Link / location |
 |---|---|---|---|
-| Public GitHub repo (MIT) | 01 | 🟡 | MIT `LICENSE` committed locally; public repo not created yet |
+| Public GitHub repo (MIT) | 01 | ✅ | https://github.com/Sirhid24k/alphabrief (public, MIT `LICENSE`) |
 | DISCLOSURE.md + dated CHANGELOG | 01 → every session | ✅ | `DISCLOSURE.md`, `docs/CHANGELOG.md` (first entry 2026-12-02) |
 | Setup instructions (README quickstart) | 15 | ⬜ | |
 | Technical documentation (architecture, integrations, scoring) | 15 | ⬜ | |
