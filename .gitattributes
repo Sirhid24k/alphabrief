@@ -1,0 +1,8 @@
+# Store and check out text with LF on every OS, so Windows and CI agree.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
+*.pdf binary

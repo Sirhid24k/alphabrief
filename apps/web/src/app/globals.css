@@ -1,0 +1,114 @@
+/* AlphaBrief styles.
+
+   The design system is the product-designer skill's "paper and ink", ported in three files:
+     styles/tokens.css      the tokens (colour, type, radius, spacing, easing)
+     styles/base.css        element rules, in Tailwind's base layer
+     styles/components.css  component classes (.btn, .card, .wrap, .label ...), in the components layer
+
+   This file wires Tailwind and shadcn/ui onto those tokens, so every utility and every shadcn
+   component resolves to the same values. Add no raw colour, radius or easing anywhere else. */
+
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "../styles/tokens.css";
+@import "../styles/base.css";
+@import "../styles/components.css";
+
+/* `dark:` follows the tokens' own switch: forced by data-theme, otherwise the OS setting. */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
+}
+
+@theme inline {
+  --font-sans: var(--font);
+  --font-mono: var(--mono);
+  --font-heading: var(--font);
+
+  /* shadcn's semantic names, pointed at paper-and-ink tokens.
+     Two names mean something different on each side, and shadcn's meaning wins for utilities:
+       bg-muted  / bg-accent           are hover and inset surfaces (--bg-2)
+       text-muted-foreground           is the token --muted (secondary text)
+       bg-primary / text-primary-foreground  are the tokens --accent / --accent-ink (ink on paper) */
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --color-card: var(--bg-1);
+  --color-card-foreground: var(--text);
+  --color-popover: var(--bg-1);
+  --color-popover-foreground: var(--text);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--accent-ink);
+  --color-secondary: var(--bg-2);
+  --color-secondary-foreground: var(--text);
+  --color-muted: var(--bg-2);
+  --color-muted-foreground: var(--muted);
+  --color-accent: var(--bg-2);
+  --color-accent-foreground: var(--text);
+  --color-destructive: var(--danger);
+  --color-border: var(--line);
+  --color-input: var(--line-2);
+  --color-ring: var(--accent);
+  --color-sidebar: var(--bg-1);
+  --color-sidebar-foreground: var(--text);
+  --color-sidebar-primary: var(--accent);
+  --color-sidebar-primary-foreground: var(--accent-ink);
+  --color-sidebar-accent: var(--bg-2);
+  --color-sidebar-accent-foreground: var(--text);
+  --color-sidebar-border: var(--line);
+  --color-sidebar-ring: var(--accent);
+  /* charts are data lanes, so they take the category hues; signal stays reserved for "verified" */
+  --color-chart-1: var(--cat-1);
+  --color-chart-2: var(--cat-2);
+  --color-chart-3: var(--cat-3);
+  --color-chart-4: var(--cat-4);
+  --color-chart-5: var(--dim);
+
+  /* tokens with no shadcn equivalent, as utilities: bg-bg-1, border-line-2, text-dim, bg-signal ... */
+  --color-bg: var(--bg);
+  --color-bg-1: var(--bg-1);
+  --color-bg-2: var(--bg-2);
+  --color-bg-3: var(--bg-3);
+  --color-line: var(--line);
+  --color-line-2: var(--line-2);
+  --color-dim: var(--dim);
+  --color-signal: var(--signal);
+  --color-danger: var(--danger);
+  --color-cat-1: var(--cat-1);
+  --color-cat-2: var(--cat-2);
+  --color-cat-3: var(--cat-3);
+  --color-cat-4: var(--cat-4);
+  --color-primary-hover: var(--accent-2);
+  --color-primary-soft: var(--accent-soft);
+
+  /* The container radius scale: 12 inputs, 14 demo panels, 18 cards, 20 code cards and menus,
+     24 tiles, 28 feature bands. Anything clickable is rounded-full instead.
+     Note rounded-xl is 20px, while the token var(--radius-xl) is 28px (use rounded-3xl for that). */
+  --radius-sm: 12px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+  --radius-3xl: 28px;
+  --radius-4xl: 28px;
+
+  --shadow-float: var(--shadow);
+
+  /* The design system flips layout at 960px and tightens at 600px. `desk:` and `tab:` are the
+     min-width sides of those two lines; `max-desk:` and `max-tab:` the max-width sides. */
+  --breakpoint-tab: 601px;
+  --breakpoint-desk: 961px;
+}
+
+@layer base {
+  /* Borders default to the hairline colour, as shadcn components expect. */
+  * {
+    @apply border-border;
+  }
+}

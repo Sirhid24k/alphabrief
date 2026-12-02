@@ -1,0 +1,45 @@
+# Private planning files (kept local only)
+/prompts/
+/START-HERE.md
+/docs/hackathon-brief.md
+/docs/costs-and-networks.md
+
+# Secrets: every .env file except the committed examples
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+.pnpm-store/
+.pnpm-debug.log*
+npm-debug.log*
+
+# Next.js / Vercel
+.next/
+out/
+.vercel/
+next-env.d.ts
+*.tsbuildinfo
+
+# Tests
+coverage/
+playwright-report/
+test-results/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Editors and OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Local tool state
+.claude/
