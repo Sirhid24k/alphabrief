@@ -12,7 +12,7 @@
 | # | Date | Session | Keys & credits needed | Status | Commit | Notes / blockers |
 |---|---|---|---|---|---|---|
 | 00 | Dec 2 | Day 0 — accounts & keys (manual, see START-HERE.md) | All (create accounts; top up later) | 🔄 | – | GitHub account confirmed (`Sirhid24k`). The other accounts and keys are Sirhid's to confirm; Session 01 needed none of them. |
-| 01 | Dec 2 (planned Dec 3) | Scaffold, CI, disclosure | GitHub | 🟡 | `6c14ba1` | All 8 tasks done; pushed to the public repo. Gap: CI has not reported green yet (GitHub started no run for the repo's very first push). See "Session 01 notes". |
+| 01 | Dec 2 (planned Dec 3) | Scaffold, CI, disclosure | GitHub | ✅ | `6c14ba1` | All 8 tasks done; pushed to the public repo; CI green (web + chain). See "Session 01 notes". |
 | 02 | Dec 4 | Supabase schema + Taostats ingestion | Supabase, Taostats | ⬜ | | |
 | 03 | Dec 5 | FastAPI chain service (bittensor SDK, Finney read-only) | none | ⬜ | | |
 | 04 | Dec 6 | Subnet explorer UI + metrics | – | ⬜ | | |
@@ -99,6 +99,8 @@
 
 ## Session 01 notes (Dec 2)
 **Verified locally:** `pnpm -r lint`, `pnpm -r typecheck`, `pnpm -r test` (16 tests) and `pnpm build` pass; `ruff check` and `pytest` (1 test) pass in `services/chain`; `uvicorn app.main:app` answers `GET /health` with `{"ok": true}`. Layout checked in a real browser at 390 × 844, 768 × 1024, 1440 × 900 and at 960 / 961, in light and dark; no horizontal scroll at any size.
+
+**CI:** green on `95a39f2`, both jobs: https://github.com/Sirhid24k/alphabrief/actions/runs/46933266397. GitHub started no run for `6c14ba1`, the push that created the repo; `95a39f2` is the same code plus a tracker edit, so that run covers the whole scaffold.
 
 **Versions installed (checked on Dec 2):** Next.js 15.5.29 (pinned to 15 per CLAUDE.md; 16.5 is now `latest` on npm), React 19.1, Tailwind CSS 4, shadcn CLI 4.23 on Base UI (`base-nova` style), zod 4, Vitest 5, pnpm 12.4, Node 22, Python 3.12, FastAPI 0.165. The Supabase CLI now writes `supabase/config.jsonc`, not `config.toml`.
 
