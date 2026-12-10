@@ -2,6 +2,17 @@
 
 Dated record of work on AlphaBrief during the 2026 Bittensor Global Hackathon (Nov 27, 2026 to Jan 12, 2027). Newest first.
 
+## 2026-12-10: Session 04, Lighthouse measured and the explorer's start-up work cut
+
+Lighthouse was run on the explorer for the first time. The first build scored 78 and 80 against a target of 85, so the page was changed and measured again.
+
+- **Result:** 87 to 96 over ten runs (median 93) on Lighthouse 13.8's default mobile settings, and 100 on the desktop preset. Time blocked after the first paint fell from about 1,000 ms to between 220 and 525 ms. The runs were on a 2-core laptop serving the build to itself, where a score swings by several points, so the range is the result; the deployed site is measured again later.
+- **The table renders 30 rows first** and adds the rest as the visitor scrolls near the end of them, or on "Show all 137 subnets". Search, sorting and filters still cover every subnet, and going back from a subnet page returns to the same row. The page's HTML went from 218 kB to 143 kB.
+- **Fixed: the table was missing with JavaScript off.** A `<Suspense>` boundary added in the first build made React park the table in a hidden block that needs script to appear. The boundary is removed. Without script the table shows its first 30 rows and the other 107 subnets follow as plain links.
+- **Subnet symbols left the table rows.** Each is a letter from a different alphabet, and a first-time visitor's browser had to find a fallback font for every one. The symbol stays on the subnet's page.
+- **The hero's count-up is cheaper:** it writes each frame's text straight to the page, only when the text changes, where it used to re-render through React on every frame.
+- **Tests:** 19 new (423 in all), for the row window and the count-up's parsing and text.
+
 ## 2026-12-10: Session 04, subnet explorer and detail pages
 
 The first pages a visitor can use: every subnet in one table, and a page per subnet with its history and a check against the chain.
@@ -16,7 +27,7 @@ The first pages a visitor can use: every subnet in one table, and a page per sub
 - **Header:** navigation with a full-screen sheet below 961px (scroll lock, Escape to close).
 - **Honest gaps in the data, shown as such:** net flow has no history before the first daily ingest on Dec 10, so its chart has one bar per day from then and says so. Snapshots older than a subnet's registration are dropped everywhere, because a netuid can be reused by another team.
 - **Tests:** 222 new web tests (404 in all), no network. `pnpm build` passes; first-load JavaScript is 124 kB for the explorer.
-- **Not verified:** the Lighthouse performance score for `/`. The audit could not be run in this session. Measured without throttling on a production build, the page paints its headline in under 0.3 s with no layout shift.
+- **Not verified at the time of this entry:** the Lighthouse performance score for `/`. It was run later the same day; see the entry above.
 
 ## 2026-12-10: Session 03, read-only chain service with concentration metrics
 

@@ -2,25 +2,26 @@
 
 import { ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition, type MouseEvent } from "react";
+import { startTransition, useEffect, useMemo, useRef, useState, useTransition, type MouseEvent } from "react";
 
 import { Delta } from "@/components/delta";
 import type { ExplorerRow } from "@/lib/data/explorer";
 import { nextSort, sortRows, type SortState } from "@/lib/data/search";
+import { DEFAULT_SORT, valueOf, windowRows, type SortKey } from "@/lib/data/table-window";
 import { EMPTY, formatAmount, formatCount, formatExact, formatPercent, formatSignedAmount } from "@/lib/format";
 
 import { useExplorer } from "./explorer-context";
 import { Sparkline } from "./sparkline";
 
-type SortKey =
-  | "netuid"
-  | "name"
-  | "category"
-  | "emissionShare"
-  | "emissionShareChange7d"
-  | "netFlowTao24h"
-  | "marketCapTao"
-  | "validators";
+/**
+ * Whether every row has been asked for since the page was loaded. Kept outside the component
+ * so that opening a subnet and coming back finds the table as it was left, and the browser
+ * can return to the same scroll position.
+ */
+let allRowsAsked = false;
+
+/** How far below the screen the end of the list may be before the rest of the rows are rendered. */
+const REVEAL_MARGIN = "0px 0px 800px 0px";
 
 interface Column {
   key: SortKey;
@@ -46,16 +47,10 @@ const COLUMNS: readonly Column[] = [
   { key: "validators", label: "Validators", name: "Validators", numeric: true, startsAscending: false, className: "c-validators" },
 ];
 
-const DEFAULT_SORT: SortState<SortKey> = { key: "emissionShare", direction: "desc" };
-
 /** A filter is "all", "flagged", or a category name. */
 type Filter = string;
 const ALL: Filter = "all";
 const FLAGGED: Filter = "flagged";
-
-function valueOf(row: ExplorerRow, key: SortKey): string | number | null {
-  return row[key];
-}
 
 function byFilter(rows: readonly ExplorerRow[], filter: Filter): ExplorerRow[] {
   if (filter === ALL) return [...rows];
@@ -70,12 +65,22 @@ function byFilter(rows: readonly ExplorerRow[], filter: Filter): ExplorerRow[] {
  * Column headers are buttons, so sorting works from the keyboard, and the
  * sorted column says so through `aria-sort`. On a phone the header is hidden
  * and a "Sort by" list takes its place.
+ *
+ * Search, filters and sorting always work over every subnet, but the table
+ * renders only the first rows of the answer until the visitor scrolls near
+ * the end of them or asks for the rest. Laying out and wiring up all of them
+ * before anyone has scrolled was most of the page's start-up work.
  */
 export function SubnetTable() {
   const router = useRouter();
   const { rows, query, setQuery, result } = useExplorer();
   const [sort, setSort] = useState<SortState<SortKey>>(DEFAULT_SORT);
   const [filter, setFilter] = useState<Filter>(ALL);
+  const [showAll, setShowAll] = useState(() => allRowsAsked);
+  const body = useRef<HTMLTableSectionElement>(null);
+  const more = useRef<HTMLDivElement>(null);
+  /** The row to move focus to once the rest are rendered: the first new one, when "Show all" had focus. */
+  const focusRow = useRef<number | null>(null);
   // A subnet page that is not cached yet takes a second or two to build. The row that was
   // clicked says so at once, so the click never looks ignored.
   const [opening, setOpening] = useState<number | null>(null);
@@ -95,6 +100,41 @@ export function SubnetTable() {
     () => sortRows(byFilter(result.matches, filter), sort, valueOf),
     [result.matches, filter, sort],
   );
+  const { shown, held } = useMemo(() => windowRows(visible, showAll), [visible, showAll]);
+  const hasMore = held > 0;
+
+  // The rest of the rows arrive before the visitor reaches the end of the first ones.
+  useEffect(() => {
+    const end = more.current;
+    if (!end) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        allRowsAsked = true;
+        // Tabbing past the last row lands on "Show all", which scrolls it into range and brings us here.
+        if (end.contains(document.activeElement)) focusRow.current = body.current?.rows.length ?? null;
+        startTransition(() => setShowAll(true));
+      },
+      { rootMargin: REVEAL_MARGIN },
+    );
+    observer.observe(end);
+    return () => observer.disconnect();
+  }, [hasMore]);
+
+  // "Show all" leaves the page once the rows are in. If it had focus, focus goes to the first row
+  // it revealed, not back to the top of the page.
+  useEffect(() => {
+    if (!showAll || focusRow.current === null) return;
+    const row = body.current?.rows[focusRow.current];
+    focusRow.current = null;
+    row?.querySelector("a")?.focus();
+  }, [showAll]);
+
+  function showAllRows() {
+    allRowsAsked = true;
+    focusRow.current = body.current?.rows.length ?? null;
+    setShowAll(true);
+  }
 
   function open(netuid: number) {
     setOpening(netuid);
@@ -232,8 +272,8 @@ export function SubnetTable() {
                 })}
               </tr>
             </thead>
-            <tbody>
-              {visible.map((row) => (
+            <tbody ref={body}>
+              {shown.map((row) => (
                 <tr
                   key={row.netuid}
                   onClick={(event) => openRow(event, row.netuid)}
@@ -249,11 +289,9 @@ export function SubnetTable() {
                     <a href={`/subnet/${row.netuid}`} onClick={(event) => openLink(event, row.netuid)}>
                       {row.name ?? `Subnet ${row.netuid}`}
                     </a>
-                    {row.symbol && (
-                      <span className="sym" aria-hidden="true">
-                        {row.symbol}
-                      </span>
-                    )}
+                    {/* The subnet's symbol is on its own page, not here. Each is a letter from a different
+                        alphabet (Hebrew, Georgian, Armenian and more), and a first-time visitor's browser
+                        had to find a fallback font for every one before it could lay the rows out. */}
                     {row.flags.length > 0 && (
                       <span className="flag-dot" title={row.flags.map((flag) => flag.label).join(". ")}>
                         <span className="sr-only">Flagged: {row.flags.map((flag) => flag.label).join(". ")}</span>
@@ -287,6 +325,16 @@ export function SubnetTable() {
               ))}
             </tbody>
           </table>
+          {hasMore && (
+            <div className="more" ref={more}>
+              <p className="m-0">
+                Showing {shown.length} of {visible.length}
+              </p>
+              <button type="button" className="btn btn-ghost btn-small js-only" onClick={showAllRows}>
+                Show all {visible.length} subnets
+              </button>
+            </div>
+          )}
         </div>
       )}
     </>

@@ -15,7 +15,7 @@
 | 01 | Dec 2 (planned Dec 3) | Scaffold, CI, disclosure | GitHub | ✅ | `6c14ba1` | All 8 tasks done; pushed to the public repo; CI green (web + chain). See "Session 01 notes". |
 | 02 | Dec 10 (planned Dec 4) | Supabase schema + Taostats ingestion | Supabase, Taostats | ✅ | `559d9c4` | All 5 tasks done and both acceptance checks met on the hosted database: 137 subnets with snapshots, 30 days of history for each of the top 20. CI green. See "Session 02 notes". |
 | 03 | Dec 10 (planned Dec 5) | FastAPI chain service (bittensor SDK, Finney read-only) | Render (free) | ✅ | `a05d540` | All 6 tasks done. Deployed at https://alphabrief-chain.onrender.com; `/subnets/64/summary` returns real Finney data and matches Taostats. CI green. See "Session 03 notes". |
-| 04 | Dec 10 (planned Dec 6) | Subnet explorer UI + metrics | – | 🟡 | `fd89770` | All 5 tasks built and checked in a browser on live data. CI green. Two of three acceptance checks met (`/subnet/64` renders charts and the cross-check card; metrics tests pass). **Gap:** Lighthouse on `/` was not run: the command was blocked in the session, so the ≥85 score is unverified. See "Session 04 notes". |
+| 04 | Dec 10 (planned Dec 6) | Subnet explorer UI + metrics | – | ✅ | `fd89770`, then the performance pass | All 5 tasks built and checked in a browser on live data. All three acceptance checks met: `/subnet/64` renders charts and the cross-check card; metrics tests pass; Lighthouse performance on `/` is 87 to 96 over ten runs (median 93) after a performance pass. The first build scored 78 and 80. See "Session 04 notes". |
 | 05 | Dec 7 | **SN64 Chutes** LLM layer + subnet registry | Chutes ($10) | ⬜ | | |
 | 06 | Dec 8 | **SN22 Desearch** evidence layer + GitHub activity | Desearch ($5 free) | ⬜ | | |
 | 07 | Dec 9 | **SN13 Data Universe** social momentum | Macrocosmos ($5 free) | ⬜ | | |
@@ -97,7 +97,8 @@
 - [ ] Until Session 15 deploys the daily cron, run `pnpm ingest` by hand once a day (4 Taostats requests, about 15 seconds) so the history has no gap after Dec 10. It matters more since Session 04: the net flow chart gains one bar per daily ingest, and the "net outflow 3 days running" flag needs three days in a row.
 - [ ] Decide on SN1 Apex 5th integration (Session 13) — only if it does a distinct job
 - [ ] Sirhid: confirm Day 0 accounts and keys (row 00), then set it ✅
-- [ ] **Sirhid: run Lighthouse on `/` and record the score here** (Session 04 acceptance, ≥85). Against a production build: `pnpm build`, then `pnpm --filter web start`, then `npx lighthouse http://localhost:3000 --only-categories=performance --view`; or open the page in Chrome and use DevTools → Lighthouse. The session could not run it (see "Session 04 notes").
+- [x] Session 04: Lighthouse on `/` run on Dec 10 once Sirhid allowed the command: 78 and 80 on the first build, 87 to 96 (median 93) after the performance pass. See "Session 04 notes".
+- [ ] Session 15 (deploy): measure `/` on the deployed URL with PageSpeed Insights and record it. The Session 04 numbers come from a 2-core laptop serving the build to itself, and its slowest runs (87) sit two points above the 85 line. If the deployed score is lower, the next things to cut are in "Performance pass".
 - [x] Session 04: motion ported as React components: count-up (`motion/count-up.tsx`), numbered steps (`motion/steps.tsx`), arrow-key tabs (chart card), nav sheet (header).
 - [ ] Session 10: port the remaining motion when the report page needs it: sequence demos, hash scramble, meter, magnetic buttons, toast, mega menu. Their CSS is already in `apps/web/src/styles/components.css`.
 - [x] Session 04: header nav built (Explorer, How it works, and the full-screen sheet below 961px).
@@ -230,17 +231,31 @@
 - The web client never throws: it returns `ok`, `not_found` or `unavailable` with a reason. Good answers are cached for 5 minutes; failures are not cached.
 
 ## Session 04 notes (Dec 10)
-**Verified locally:** `pnpm -r lint`, `pnpm -r typecheck`, `pnpm -r test` (404 web tests, 222 new) and `pnpm build` pass. `services/chain` was not touched.
+**Verified locally:** `pnpm -r lint`, `pnpm -r typecheck`, `pnpm -r test` (423 web tests, 241 new in this session) and `pnpm build` pass. `services/chain` was not touched.
 
 **CI:** green on `fd89770`, both jobs: https://github.com/Sirhid24k/alphabrief/actions/runs/48466340878
 
 **Acceptance:**
 - `/subnet/64` renders the 30-day chart and the Chain cross-check card. Checked in a browser against the hosted database and the deployed chain service, in the dev server and in a production build: Taostats and the chain agree on SN64 (14 validators, 15 miners, same owner); top 10 validators hold 98.9% of stake weight.
 - Metrics tests pass: `lib/metrics.test.ts` covers `pctChange()`, `trend()` and `flags()`.
-- **Lighthouse ≥85 on `/`: not measured.** The session's permission check blocked downloading and running the `lighthouse` package, and nothing was done to get around it. What was measured instead, in the built-in browser on a production build, on this machine, with no throttling (so these are not Lighthouse numbers): first paint and largest paint together at 0.2 to 0.3 s (the headline), layout shift 0 to 0.014, about 4 ms of blocked main thread at 390 px wide and about 85 ms at 1440 px. First-load JavaScript is 124 kB for `/` and 125 kB for a subnet page; Recharts is a separate chunk loaded only on subnet pages.
+- **Lighthouse ≥85 on `/`: met, after a performance pass.** The first build (`fd89770`) scored 78 and 80. After the pass, ten runs gave 87, 87, 87, 87, 93, 93, 94, 95, 96, 96: median 93, and the last five, on the committed build, were 94, 96, 87, 87, 87. First and largest paint at 0.9 to 1.1 s, blocking time 220 to 525 ms (it was 861 and 1,020 ms), layout shift 0.003 or less. The desktop preset scored 100 in one run.
+  - How it was measured: Lighthouse 13.8, performance category, default mobile settings (simulated slow 4G, 4× CPU slowdown), headless Chrome 158, against `next start` on the development laptop (i5-7300U, 2 cores, 8 GB). The session's permission check first refused the command; it was run once Sirhid said to.
+  - How to read it: on this laptop a run swings by several points, and the first run after a build or a server start is low. The range is the result, not any one run. Session 15 re-measures on the deployed URL.
+  - First-load JavaScript is 124 kB for `/` and 125 kB for a subnet page; Recharts is a separate chunk loaded only on subnet pages.
+
+**Performance pass (Dec 10, the second commit of the session):**
+Lighthouse on the first build showed a fast first paint (1.0 s) followed by about a second of blocked main thread. A trace of the run showed where it went, and four things changed.
+- **The table renders 30 rows first.** All 137 were in the HTML, laid out and hydrated before anyone had scrolled. Now the first 30 rows of the current sort, filter and search are rendered; the rest are added when the end of the list comes within 800 px of the screen, or on "Show all 137 subnets". Search, sorting and filters still work over every subnet. Once the rest have been asked for they stay for the visit, so opening a subnet and going back returns to the same row. Tabbing past row 30 carries focus on to row 31. The page's HTML went from 218 kB to 143 kB, and from about 2,770 elements to about 780. (`lib/data/table-window.ts`, `components/explorer/subnet-table.tsx`)
+- **A fault in the first build, found on the way: with JavaScript off the table did not appear at all.** The `<Suspense>` boundary around it, added to spread out hydration, made React move the table out of the page's HTML into a hidden block that an inline script puts back. React does this to any boundary over about 12 kB, even on a static page. The boundary is gone and the table is back in the HTML. These notes said the page reads without JavaScript; for the table in `fd89770` that was wrong, and it was not checked after the boundary went in. Without script the table now shows its 30 rows and the other 107 subnets follow as plain links.
+- **Subnet symbols are no longer in the table rows.** Each is a letter from a different alphabet (Hebrew, Georgian, Armenian and more), so a first-time visitor's browser looked up a fallback font for every one before it could lay the rows out: about 45 ms of layout on a cold load, measured with and without them. The symbol is still on the subnet's own page.
+- **The hero's count-up writes to the page directly.** It set React state on every frame for each of the four figures and built a number formatter each time: about 110 ms of script over its 1.4 s run. It now writes the text itself, only when the text changes, with one formatter. (`lib/count-up.ts`, `components/motion/count-up.tsx`)
+
+Two things learned that later sessions should keep in mind:
+- `content-visibility: auto` no longer hides layout work from a Lighthouse run. About a second after load, Chrome 158 runs a pass of its own over the page's content that lays out every row the rule had skipped. With 137 rows that was one 200 ms task. The rule stays (it still keeps the font swap cheap), but the row count is what had to come down.
+- What is left of the blocking time is mostly React and Next.js starting up and the first layout in a cold browser. If the deployed score needs more, the candidates are: fewer than 30 first rows, and trimming the row data sent for hydration (it still carries all 137 rows, about 70 kB, because search and sort need them).
 
 **What was built:**
-- `/`: hero with the search, four live figures, category filter pills and the sortable table of all 137 subnets. Static, rebuilt at most every 10 minutes.
+- `/`: hero with the search, four live figures, category filter pills and a sortable table over all 137 subnets. The table renders its first 30 rows and adds the rest as the visitor scrolls near the end (see "Performance pass"). Static, rebuilt at most every 10 minutes.
 - `/subnet/[netuid]`: name, description, links and flags; eight metric cards; a chart card with tabs (emission share, alpha price, TAO in pool) and a net flow card; the Chain cross-check card; a disabled "Generate brief" button. Built on first visit, then cached for 10 minutes.
 - `/how-it-works`: a stub with the four steps and the four subnets, each marked "planned for the brief, not wired in yet". The footer badges link to each subnet's card.
 - `GET /api/subnets/{netuid}/chain`: the stored Taostats counts beside a fresh chain read, the verdict, and the concentration flags.
@@ -276,7 +291,7 @@
 - Pages read the database with the publishable key (`lib/supabase/public.ts`), not the service role, so a bug in a read path cannot reach private rows.
 - The cross-check compares a stored Taostats snapshot (up to a day old) with the chain now. When a count differs and the snapshot is more than 2 hours old, the card adds that time may explain part of it.
 - Chart axes use round ticks over a range at least 10% of the data's average (`lib/chart-scale.ts`), so a series that moved 0.3% does not look like a swing. Sparklines use the same floor. Each chart has a "View as table" of the same values.
-- The table's 137 rows are wrapped in a Suspense boundary so React hydrates them after the rest of the page, in slices. Row links are plain anchors with a click handler, not `next/link` (137 of those would each prefetch). On phones off-screen rows use `content-visibility: auto`.
+- Row links are plain anchors with a click handler, not `next/link` (137 of those would each prefetch). On phones off-screen rows use `content-visibility: auto`. The table is not inside a `<Suspense>` boundary (it was until the performance pass; see there for why it must not be).
 - New package: `recharts` 3.11.3 (and its peer `react-is`).
 - `.claude/launch.json` (local only, not in git) gained two entries: `web-prod` serves the production build on port 3100, and `web-offline` starts the dev server with unreachable database and chain URLs to show the degraded pages.
 

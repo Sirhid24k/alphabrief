@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+
+import { countFormatter, countText, parseCount } from "@/lib/count-up";
 
 import { useReveal } from "./use-reveal";
 
@@ -16,36 +18,35 @@ const DURATION_MS = 1400;
  */
 export function CountUp({ value }: { value: string }) {
   const [ref, shown] = useReveal<HTMLSpanElement>();
-  const [text, setText] = useState(value);
 
   useEffect(() => {
-    const match = /^([^0-9]*)([0-9][0-9,]*\.?[0-9]*)(.*)$/.exec(value);
-    if (!shown || !match || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setText(value);
-      return;
-    }
+    const node = ref.current;
+    const count = parseCount(value);
+    if (!node || !shown || !count || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    const [, prefix, digits, suffix] = match;
-    const target = Number.parseFloat(digits.replace(/,/g, ""));
-    const decimals = (digits.split(".")[1] ?? "").length;
+    const formatter = countFormatter(count.decimals);
     const start = performance.now();
     let frame = 0;
+    let written = value;
 
+    // Each frame writes straight to the element, and only when the text changes. A state update
+    // per frame would re-render this component 60 times a second for every figure on the page.
     const step = (now: number) => {
-      const progress = Math.min(1, (now - start) / DURATION_MS);
-      if (progress >= 1) {
-        setText(value);
-        return;
+      const elapsed = (now - start) / DURATION_MS;
+      const text = elapsed >= 1 ? value : countText(count, elapsed, formatter);
+      if (text !== written) {
+        node.textContent = text;
+        written = text;
       }
-      const current = target * (1 - (1 - progress) ** 4);
-      setText(
-        `${prefix}${current.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}${suffix}`,
-      );
-      frame = requestAnimationFrame(step);
+      if (elapsed < 1) frame = requestAnimationFrame(step);
     };
     frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [shown, value]);
 
-  return <span ref={ref}>{text}</span>;
+    return () => {
+      cancelAnimationFrame(frame);
+      node.textContent = value;
+    };
+  }, [ref, shown, value]);
+
+  return <span ref={ref}>{value}</span>;
 }

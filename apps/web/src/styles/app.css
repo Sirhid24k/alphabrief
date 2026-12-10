@@ -97,7 +97,6 @@
   table.subnets tbody th { color: var(--text); font: 600 15px var(--font); text-transform: none; letter-spacing: -.01em; white-space: normal; }
   table.subnets tbody th a { color: var(--text); text-decoration: none; }
   table.subnets tbody tr:hover th a, table.subnets tbody th a:focus-visible { text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
-  table.subnets .sym { margin-left: 8px; color: var(--dim); font: 13px var(--mono); }
   table.subnets .c-netuid { color: var(--muted); font: 13px var(--mono); white-space: nowrap; }
   table.subnets .c-cat { color: var(--muted); white-space: nowrap; }
   .num { text-align: right; font: 13.5px var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -129,6 +128,16 @@
   .flag-dot { display: inline-block; width: 7px; height: 7px; margin-left: 10px; border-radius: 50%; background: var(--danger); vertical-align: middle; }
   .table-note { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 16px 0 0; font: 12.5px var(--mono); color: var(--muted); }
   .table-note .flag-dot { margin: 0 8px 1px 0; }
+  /* the end of the first rows: how many are showing, and the way to the rest */
+  .more { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 20px; padding: 12px 20px; border-top: 1px solid var(--line); font: 12.5px var(--mono); color: var(--muted); }
+  /* Without script the table cannot grow, so the subnets it leaves out follow as plain links. */
+  .rest { margin: 20px 0 0; }
+  .rest p { margin: 0 0 8px; font: 12.5px var(--mono); color: var(--muted); }
+  .rest ul { margin: 0; padding: 0; list-style: none; columns: 4 200px; column-gap: 24px; font-size: 14.5px; }
+  .rest li { break-inside: avoid; }
+  .rest a { display: block; padding: 10px 0; color: var(--text); text-decoration: none; }
+  .rest a:hover { text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+  .rest a span { margin-right: 8px; color: var(--muted); font: 13px var(--mono); }
   .empty { padding: 56px 24px; text-align: center; }
   .empty h3 { margin-bottom: 8px; }
   .empty p { margin: 0 auto 24px; max-width: 46ch; color: var(--muted); font-size: 15px; }
@@ -154,6 +163,7 @@
        the screen. 94px is a row's usual height, so the scrollbar stays honest. */
     table.subnets tbody tr { content-visibility: auto; contain-intrinsic-size: auto 94px; }
     table.subnets tbody tr:last-child { border-bottom: 0; }
+    .more { padding: 12px var(--gutter); }
     table.subnets tbody th, table.subnets tbody td { display: block; padding: 0; border: 0; }
     table.subnets th:first-child, table.subnets td:first-child, table.subnets th:last-child, table.subnets td:last-child { padding: 0; }
     table.subnets .c-netuid { grid-area: 1 / 1; }

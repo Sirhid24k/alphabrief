@@ -1,6 +1,5 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { Suspense } from "react";
 
 import { ExplorerProvider } from "@/components/explorer/explorer-context";
 import { HeroSearch } from "@/components/explorer/hero-search";
@@ -11,6 +10,7 @@ import { Headline } from "@/components/motion/headline";
 import { Reveal } from "@/components/motion/reveal";
 import { Notice } from "@/components/notice";
 import { loadExplorer } from "@/lib/data/queries";
+import { FIRST_ROWS, openingOrder } from "@/lib/data/table-window";
 import { asSentence, formatCount, formatDateTime, formatPercent } from "@/lib/format";
 
 /** Rebuilt from the database at most every 10 minutes; in between it is served as a static page. */
@@ -21,6 +21,9 @@ export default async function HomePage() {
   const loaded = await loadExplorer();
   const rows = loaded.status === "ok" ? loaded.data.rows : [];
   const summary = loaded.status === "ok" ? loaded.data.summary : null;
+  // The table renders its first rows and adds the rest as the visitor scrolls. Without script it
+  // cannot, so the subnets it leaves out are listed as links.
+  const rest = openingOrder(rows).slice(FIRST_ROWS);
 
   return (
     <ExplorerProvider rows={rows}>
@@ -90,12 +93,30 @@ export default async function HomePage() {
             </div>
           ) : (
             <>
-              {/* The boundary never shows a fallback: the table is in the HTML. It is here so React
-                  hydrates the 137 rows after the rest of the page and in small slices, which keeps
-                  the main thread free while the page becomes interactive. */}
-              <Suspense>
-                <SubnetTable />
-              </Suspense>
+              {/* No <Suspense> around the table. React moves a boundary this large out of the page's
+                  HTML into a hidden block that an inline script puts back, so with script off the
+                  table would never appear. */}
+              <SubnetTable />
+              {rest.length > 0 && (
+                <noscript>
+                  <div className="rest">
+                    <p>
+                      JavaScript is off, so the table stops at the first {FIRST_ROWS} by emission share. The other{" "}
+                      {rest.length}:
+                    </p>
+                    <ul>
+                      {rest.map((row) => (
+                        <li key={row.netuid}>
+                          <a href={`/subnet/${row.netuid}`}>
+                            <span>SN{row.netuid}</span>
+                            {row.name ?? `Subnet ${row.netuid}`}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </noscript>
+              )}
               <div className="table-note">
                 <span>
                   <span className="flag-dot" aria-hidden="true" />A flag: a measured change worth reading. Open the
