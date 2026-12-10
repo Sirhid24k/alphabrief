@@ -13,7 +13,7 @@
 |---|---|---|---|---|---|---|
 | 00 | Dec 2 | Day 0 — accounts & keys (manual, see START-HERE.md) | All (create accounts; top up later) | 🔄 | – | In place and used: GitHub (`Sirhid24k`), Supabase (URL, publishable and secret keys), Taostats (Free plan), `CRON_SECRET`. Still empty in `apps/web/.env.local` on Dec 10: Chutes, Desearch, Macrocosmos, Hippius, Telegram. Session 05 needs the Chutes key. |
 | 01 | Dec 2 (planned Dec 3) | Scaffold, CI, disclosure | GitHub | ✅ | `6c14ba1` | All 8 tasks done; pushed to the public repo; CI green (web + chain). See "Session 01 notes". |
-| 02 | Dec 10 (planned Dec 4) | Supabase schema + Taostats ingestion | Supabase, Taostats | 🟡 | _this commit_ | All 5 tasks built, tested (152 tests) and verified against live Taostats. One manual step is open: `0001_init.sql` is not applied to the Supabase project yet, so the live ingest and backfill have not run. See "Session 02 notes". |
+| 02 | Dec 10 (planned Dec 4) | Supabase schema + Taostats ingestion | Supabase, Taostats | ✅ | `559d9c4` | All 5 tasks done and both acceptance checks met on the hosted database: 137 subnets with snapshots, 30 days of history for each of the top 20. CI green. See "Session 02 notes". |
 | 03 | Dec 5 | FastAPI chain service (bittensor SDK, Finney read-only) | none | ⬜ | | |
 | 04 | Dec 6 | Subnet explorer UI + metrics | – | ⬜ | | |
 | 05 | Dec 7 | **SN64 Chutes** LLM layer + subnet registry | Chutes ($10) | ⬜ | | |
@@ -82,7 +82,7 @@
 | Date | Provider | Amount | Purpose | Running total |
 |---|---|---|---|---|
 | Dec 2 | – | 0 | Session 01: no paid calls, no credits bought | 0 |
-| Dec 10 | Taostats, Supabase | 0 | Session 02: both on their free plans. About 25 Taostats requests used while verifying (10,000 a month allowed). | 0 |
+| Dec 10 | Taostats, Supabase | 0 | Session 02: both on their free plans. About 200 Taostats requests used (verification, two ingests, one full backfill) of the 10,000 a month allowed. | 0 |
 
 ## Usage tracker (for /stats, pitch and community vote)
 | Date | Briefs generated | Unique users | Watchlists | Telegram subs | Notes |
@@ -92,7 +92,7 @@
 ## Open decisions / follow-ups
 - [ ] **Overdue:** confirm deadline time, edit-after-submit, community-vote timing on HackQuest (was due before Dec 10)
 - [ ] **Schedule:** Session 02 ran on Dec 10, six days after its planned date. Sessions 03 to 17 no longer fit one a day before the Dec 19 internal target; decide which to merge or move past Dec 19.
-- [ ] Sirhid: apply `supabase/migrations/0001_init.sql` in the Supabase SQL Editor, then run `pnpm ingest` and `pnpm backfill` (Session 02 acceptance).
+- [ ] Until Session 15 deploys the daily cron, run `pnpm ingest` by hand once a day (4 Taostats requests, about 15 seconds) so the history has no gap after Dec 10.
 - [ ] Decide on SN1 Apex 5th integration (Session 13) — only if it does a distinct job
 - [ ] Sirhid: confirm Day 0 accounts and keys (row 00), then set it ✅
 - [ ] Session 04: port the rest of the design system's motion as React components when a page first needs them (count-up, sequence demos, hash scramble, meter, magnetic buttons, arrow-key tabs, toast, nav sheet and mega menu). Their CSS is already in `apps/web/src/styles/components.css`.
@@ -132,13 +132,24 @@
 - Tests use `httpx2` in the chain service: Starlette deprecated `httpx` for its test client.
 
 ## Session 02 notes (Dec 10)
-**Verified locally:** `pnpm -r lint`, `pnpm -r typecheck`, `pnpm -r test` (152 tests, 136 new) and `pnpm build` pass. `pnpm ingest --dry-run` read and mapped all 137 live subnets from Taostats in 2.9 s. On the dev server, `/api/cron/ingest` answers 401 with no token or a wrong one, and with the right token reads Taostats and reaches the database.
+**Verified locally:** `pnpm -r lint`, `pnpm -r typecheck`, `pnpm -r test` (152 tests, 136 new) and `pnpm build` pass.
 
-**Not done yet:** the migration is not applied to the Supabase project. The API keys cannot run DDL and the built-in browser is not signed in to Supabase, so this needs Sirhid: paste `supabase/migrations/0001_init.sql` into the SQL Editor and run it. Until then nothing is stored, and the acceptance checks (about 130 subnets with snapshots, at least 7 days of history for the top 20) are unproven against the real database. The migration itself is proven on an in-memory Postgres by `apps/web/test/migration.test.ts`.
+**CI:** green on `559d9c4`: https://github.com/Sirhid24k/alphabrief/actions/runs/48442727711
+
+**Acceptance, checked on the hosted Supabase project on Dec 10:**
+- Migration: `0001_init.sql` was run in the dashboard SQL Editor (Sirhid signed in, Claude ran it; the editor content matched the file by SHA-256). The API keys cannot run DDL, so later migrations need the same step or a linked Supabase CLI.
+- Access rules, read through the public key: `subnets`, `snapshots`, `reports`, `usage_daily` and `usage_by_subnet` answer 200. `usage_events` and the six other stub tables answer "permission denied", and so does an insert into `subnets`. This matches `apps/web/test/migration.test.ts`, which proves the same rules on an in-memory Postgres.
+- `pnpm ingest`: 137 subnets and 137 snapshots in 13.6 s. 132 subnets have a name, 124 a GitHub link, 15 an X handle. The emission shares of all subnets sum to 1.000000000.
+- `/api/cron/ingest` on the dev server: 401 with no token or a wrong one; GET with the right token answered 200 with 137 subnets in 7.1 s.
+- `pnpm backfill` (30 days, every subnet): 3,860 daily rows in 33.6 minutes, 166 Taostats requests, exit 0. Every backfilled row has an emission share. Each of the top 20 subnets by market cap has 30 days (Nov 10 to Dec 9). 121 subnets have the full 30 days; the other 16 were registered inside the window and start at their registration (SN136, registered Dec 9, has none yet).
+- Emission cross-check from the backfill: on every one of the 30 days the subnet emissions add up to 1.000000 of the chain's block emission, so the share formula holds over history, not only today.
+- The table now holds 4,134 snapshots: 3,860 backfilled and 274 from two ingest runs.
+
+**Worth knowing for the product:** 16 of 137 netuids were registered in the last 30 days, several of them reused slots (SN7, SN26, SN35, SN47, SN57). Subnet turnover is high, so "how old is this subnet, and is this history even its own" belongs in every brief.
 
 **Taostats, as verified on Dec 10 (details in `docs/integrations.md`):**
 - The API moved to `https://api.taostats.io/v1/...`; the old `/api/.../v1` paths are retired. Auth is `Authorization: <key>` with no `Bearer`.
-- Free plan: 5 requests a minute, 10,000 a month, no rate-limit headers. The daily ingest uses 4. A full 30-day backfill uses about 170 and takes about 35 minutes; `--skip-emission` cuts it to about 5.
+- Free plan: 5 requests a minute, 10,000 a month, no rate-limit headers. The daily ingest uses 4. A full 30-day backfill used 166 and took 33.6 minutes; `--skip-emission` cuts it to about 27 requests and 5 minutes.
 - 137 subnets are live (netuid 0 to 136), Root included as netuid 0.
 - Amounts are RAO in strings. We convert with string arithmetic and store exact decimals.
 

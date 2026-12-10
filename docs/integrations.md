@@ -121,7 +121,7 @@ Shared behaviour, checked live:
 **Emission share.** A subnet's TAO emission in a block is `emission` (TAO injected into its pool) plus `excess_tao` (TAO the chain spends buying its alpha). The share is that sum divided by the TAO emitted to all subnets in the block.
 
 - Daily ingest: the divisor is the sum over all subnets in the same `metrics` response. On 2026-12-10 that sum was 499,999,920 RAO, which is the chain's 0.5 TAO per block less rounding.
-- Backfill: the divisor is the chain's per-block emission from `/v1/tokenomics/emission`, read at both ends of the window. If the two differ (a halving fell inside the window) the share is left null. When every subnet is backfilled, the script prints how closely the subnet sum matches the block emission.
+- Backfill: the divisor is the chain's per-block emission from `/v1/tokenomics/emission`, read at both ends of the window. If the two differ (a halving fell inside the window) the share is left null. When every subnet is backfilled, the script prints how closely the subnet sum matches the block emission. On the 2026-12-10 run the two matched to six decimal places on all 30 days.
 
 Backfilled rows have no `net_flow_tao_24h`, `validators` or `miners`: Taostats serves no daily history for them.
 
@@ -130,14 +130,14 @@ Backfilled rows have no `net_flow_tao_24h`, `validators` or `miners`: Taostats s
 | Job | Requests | On the Free plan |
 | --- | --- | --- |
 | Daily ingest | 4 | A few seconds; about 120 credits a month |
-| Backfill, all subnets, 30 days | about 170 (4 + 23 pool batches + 2 + 1 per subnet) | About 35 minutes |
+| Backfill, all subnets, 30 days | 166 with 137 subnets (4 + 23 pool batches + 2 + 1 per subnet) | 33.6 minutes, measured on 2026-12-10 |
 | Backfill with `--skip-emission` | about 27 | About 5 minutes |
 
 The client caches each URL for 10 minutes, holds requests to the per-minute limit in a sliding window, and retries `408`, `429` and `5xx` with exponential backoff (`Retry-After` wins when present).
 
 #### Deregistered netuids
 
-A netuid can be deregistered and registered again by another team. The ingest detects this by a changed `registered_at` and replaces the `subnets` row whole. Snapshots from the earlier subnet stay under the same netuid, so anything that charts history should filter on `taken_at >= subnets.registered_at`. The backfill already drops history older than the registration.
+A netuid can be deregistered and registered again by another team. The ingest detects this by a changed `registered_at` and replaces the `subnets` row whole. Snapshots from the earlier subnet stay under the same netuid, so anything that charts history should filter on `taken_at >= subnets.registered_at`. The backfill already drops history older than the registration. This is common: on 2026-12-10, 16 of 137 netuids had been registered within the previous 30 days.
 
 ### Bittensor chain reads (Finney mainnet, read-only)
 

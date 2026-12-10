@@ -13,6 +13,7 @@ A store of subnet metrics that every later feature reads from, refreshed daily.
 - **Backfill:** `pnpm backfill` writes daily history per subnet: prices for every subnet first (up to 20 subnets per request), then emission share subnet by subnet, largest market cap first. It can be stopped and run again.
 - **Tests:** 136 new tests (152 in all). Recorded Taostats responses for all 137 subnets live in `apps/web/test/fixtures/taostats/`, so CI makes no live call. `apps/web/test/migration.test.ts` applies the real migration to an in-memory Postgres (PGlite) and checks each access rule as the `anon`, `authenticated` and `service_role` roles.
 - **Docs:** `docs/integrations.md` records the Taostats endpoints, units, limits, the column mapping and the request budget, plus notes on Supabase keys and Vercel Cron.
+- **Live run, same day:** the migration is applied to the hosted Supabase project. The first ingest stored all 137 subnets with a snapshot each. The backfill added 3,860 daily rows in 33.6 minutes: each of the top 20 subnets by market cap has 30 days of price, market cap, pool depth and emission share, and on every day the subnet emissions add up to the chain's block emission. 16 of the 137 netuids were registered within those 30 days, so their history starts at registration.
 
 ## 2026-12-02: Session 01, scaffold, CI and disclosure
 
