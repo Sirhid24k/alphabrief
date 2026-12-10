@@ -4,7 +4,7 @@
 > Status legend: ⬜ not started · 🔄 in progress · ✅ done · 🟡 done with gaps (see notes) · ❌ blocked
 
 **Track:** Build with Bittensor Subnets · **Hackathon deadline:** Jan 12, 2027 (time TBC) · **Internal v1:** Dec 19 · **Final update:** Jan 9–10
-**Live URL:** _tbd_ · **Repo:** https://github.com/Sirhid24k/alphabrief · **Demo video:** _tbd_ · **Pitch deck:** _tbd_ · **HackQuest page:** _tbd_
+**Live URL:** _tbd_ (web) · **Chain service:** https://alphabrief-chain.onrender.com · **Repo:** https://github.com/Sirhid24k/alphabrief · **Demo video:** _tbd_ · **Pitch deck:** _tbd_ · **HackQuest page:** _tbd_
 
 ---
 
@@ -14,7 +14,7 @@
 | 00 | Dec 2 | Day 0 — accounts & keys (manual, see START-HERE.md) | All (create accounts; top up later) | 🔄 | – | In place and used: GitHub (`Sirhid24k`), Supabase (URL, publishable and secret keys), Taostats (Free plan), `CRON_SECRET`. Still empty in `apps/web/.env.local` on Dec 10: Chutes, Desearch, Macrocosmos, Hippius, Telegram. Session 05 needs the Chutes key. |
 | 01 | Dec 2 (planned Dec 3) | Scaffold, CI, disclosure | GitHub | ✅ | `6c14ba1` | All 8 tasks done; pushed to the public repo; CI green (web + chain). See "Session 01 notes". |
 | 02 | Dec 10 (planned Dec 4) | Supabase schema + Taostats ingestion | Supabase, Taostats | ✅ | `559d9c4` | All 5 tasks done and both acceptance checks met on the hosted database: 137 subnets with snapshots, 30 days of history for each of the top 20. CI green. See "Session 02 notes". |
-| 03 | Dec 10 (planned Dec 5) | FastAPI chain service (bittensor SDK, Finney read-only) | none | 🟡 | _this commit_ | Service, web client, cross-check and tests done; `/subnets/64/summary` returns real Finney data and matches Taostats. Open: the Render deploy (task 4), which needs Sirhid's Render account. See "Session 03 notes". |
+| 03 | Dec 10 (planned Dec 5) | FastAPI chain service (bittensor SDK, Finney read-only) | Render (free) | ✅ | `a05d540` | All 6 tasks done. Deployed at https://alphabrief-chain.onrender.com; `/subnets/64/summary` returns real Finney data and matches Taostats. CI green. See "Session 03 notes". |
 | 04 | Dec 6 | Subnet explorer UI + metrics | – | ⬜ | | |
 | 05 | Dec 7 | **SN64 Chutes** LLM layer + subnet registry | Chutes ($10) | ⬜ | | |
 | 06 | Dec 8 | **SN22 Desearch** evidence layer + GitHub activity | Desearch ($5 free) | ⬜ | | |
@@ -102,6 +102,8 @@
 - [ ] Session 04 or 09: fill `subnets.category`. Taostats has no categories (`tags` is always null); the ingest leaves the column alone.
 - [ ] Session 04: show the chain cross-check on the subnet page. `crossCheck()` returns a status and one sentence per check; top-10 stake share and the two HHI figures come from `getChainSubnetSummary()`. Treat "unavailable" as a banner, not an error.
 - [ ] Session 09: the brief should use `miner_coldkeys` against `miners` (one operator behind many miners) and `top10_validator_stake_share` as risk inputs.
+- [ ] Session 15: add `CHAIN_SERVICE_URL=https://alphabrief-chain.onrender.com` to the Vercel project. It is set in `apps/web/.env.local` only.
+- [ ] Session 15 (or sooner): Render got the repo by its public URL, so it does **not** redeploy on push. After a change under `services/chain`, open the service in Render and choose Manual Deploy, or connect the GitHub account in Render so `autoDeployTrigger: checksPass` in `render.yaml` takes effect.
 - [ ] Session 14: the chain service is public and unauthenticated. It is read-only and cached, and it validates the netuid, but it has no rate limit of its own yet.
 - [ ] Session 05: `usage_events` and the public views `usage_daily` / `usage_by_subnet` exist; `registry.track()` only has to insert.
 - [ ] Sessions 06 to 12: the stub tables (`evidence`, `social_signals`, `receipts`, `watchlists`, `alerts`, `rate_limits`) have row level security on and **no** policies, so only the service role can use them. Each session adds its columns and policies in its own migration.
@@ -181,6 +183,15 @@
 
 ## Session 03 notes (Dec 10)
 **Verified locally:** `pnpm -r lint`, `pnpm -r typecheck`, `pnpm -r test` (182 web tests, 30 new) pass. In `services/chain`: `ruff check` clean; `pytest` 86 passed and 1 skipped on Windows, 92 passed under WSL where the SDK is installed.
+
+**CI:** green on `a05d540`, including the Docker image build and the SDK contract tests on Linux: https://github.com/Sirhid24k/alphabrief/actions/runs/48455236980
+
+**Deployed (acceptance):** https://alphabrief-chain.onrender.com, Render free plan, Docker, Frankfurt, created from `render.yaml` in Sirhid's Render workspace (Sirhid signed in, Claude created the Blueprint). First build and deploy took 44 s. Checked from this machine: `/health` answers with the head block, `/subnets` lists 137 subnets, `/subnets/64/summary` returns the live figures in about 1 s (0.8 s cached), an unknown netuid answers 404. `pnpm crosscheck` against the deployed URL: SN64 and SN75 match Taostats on validators, miners and owner.
+- Cold start: Render states a free instance sleeps after 15 idle minutes and that waking "can delay requests by 50 seconds or more". Not measured here. The web client times out at 10 s and reports the cross-check as unavailable in that case.
+- The repo was given to Render as a public URL, with no GitHub connection, so nothing was granted on the GitHub account. The cost is no automatic redeploy (see follow-ups).
+- `CHAIN_SERVICE_URL` is set in `apps/web/.env.local`.
+
+**Worth knowing for the product:** the chain read already surfaces things Taostats does not. On SN75 Hippius, 64 miners earn incentive but the incentive HHI is 0.996, so one hotkey takes almost all of it. On SN64 Chutes the top 10 validators hold 98.9% of validator stake weight.
 
 **Live on Finney (Dec 10, block 9,688,6xx), service run under WSL:**
 - `GET /subnets/64/summary`: 256 neurons, 14 validators, 15 miners, owner `5FRYKhbm…`, top 10 validators hold 98.9% of validator stake weight, stake HHI 0.222, incentive HHI 0.100.

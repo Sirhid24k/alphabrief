@@ -11,7 +11,7 @@ Our own reads from the Bittensor chain, so a brief does not rest on a third-part
 - **Read-only, enforced by tests:** a test parses the service's source and fails if the SDK client is used for anything but six named reads, or if a wallet, key or submit method is referenced. Another checks the installed SDK still has the calls the service uses.
 - **Verified on live Finney:** SN64 shows 256 neurons, 14 validators, 15 miners, and the top 10 validators holding 98.9% of validator stake weight.
 - **Cross-check:** `apps/web/src/lib/data/chain.ts` is a typed client that never throws (`ok`, `not_found` or `unavailable` with a reason). `crossCheck(taostats, chain)` compares validators, miners and owner. Run live with `pnpm crosscheck`, Taostats and the chain agreed exactly on SN64 and SN13.
-- **Deploy files:** `services/chain/Dockerfile` and `render.yaml` (Render free plan, Docker). CI now builds the image and checks the container answers.
+- **Deployed:** https://alphabrief-chain.onrender.com, on Render's free plan, built from `services/chain/Dockerfile` as described in `render.yaml`. `/subnets/64/summary` serves live Finney data, and the cross-check against the deployed URL matched Taostats on SN64 and SN75. The free instance sleeps when idle, so the first request after a pause is slow. CI now builds the image and checks the container answers.
 - **Tests:** 92 Python tests and 30 new web tests (182 in all), on recorded chain data, so CI makes no network call.
 - **Note:** the SDK has no Windows build. The service runs in Docker or WSL; the unit tests run anywhere.
 

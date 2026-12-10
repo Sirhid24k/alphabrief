@@ -204,7 +204,7 @@ The SDK's native core, `bittensor-core`, ships wheels for Linux and macOS only. 
 
 #### Hosting (Render)
 
-`render.yaml` at the repo root describes the service: Docker runtime, free plan, Frankfurt, `rootDir: services/chain`, health check `/health`, deploy after CI passes. Verified against `https://render.com/docs/blueprint-spec` on 2026-12-10. On the free plan the service sleeps after 15 idle minutes and takes about a minute to wake, and a workspace gets 750 instance hours a month. The web client treats a sleeping service as "unavailable" and the brief says the cross-check is missing.
+Live at `https://alphabrief-chain.onrender.com` since 2026-12-10. `render.yaml` at the repo root describes the service: Docker runtime, free plan, Frankfurt, `rootDir: services/chain`, health check `/health`, deploy after CI passes. Render was given the repo by its public URL, without a GitHub connection, so the deploy-after-CI trigger is inactive and a change needs a Manual Deploy in the Render dashboard until the GitHub account is connected. Verified against `https://render.com/docs/blueprint-spec` on 2026-12-10. On the free plan the service sleeps after 15 idle minutes and takes about a minute to wake, and a workspace gets 750 instance hours a month. The web client treats a sleeping service as "unavailable" and the brief says the cross-check is missing.
 
 ### GitHub REST
 
