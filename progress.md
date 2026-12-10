@@ -15,7 +15,7 @@
 | 01 | Dec 2 (planned Dec 3) | Scaffold, CI, disclosure | GitHub | ✅ | `6c14ba1` | All 8 tasks done; pushed to the public repo; CI green (web + chain). See "Session 01 notes". |
 | 02 | Dec 10 (planned Dec 4) | Supabase schema + Taostats ingestion | Supabase, Taostats | ✅ | `559d9c4` | All 5 tasks done and both acceptance checks met on the hosted database: 137 subnets with snapshots, 30 days of history for each of the top 20. CI green. See "Session 02 notes". |
 | 03 | Dec 10 (planned Dec 5) | FastAPI chain service (bittensor SDK, Finney read-only) | Render (free) | ✅ | `a05d540` | All 6 tasks done. Deployed at https://alphabrief-chain.onrender.com; `/subnets/64/summary` returns real Finney data and matches Taostats. CI green. See "Session 03 notes". |
-| 04 | Dec 10 (planned Dec 6) | Subnet explorer UI + metrics | – | 🟡 | _pending_ | All 5 tasks built and checked in a browser on live data. Two of three acceptance checks met (`/subnet/64` renders charts and the cross-check card; metrics tests pass). **Gap:** Lighthouse on `/` was not run: the command was blocked in the session, so the ≥85 score is unverified. See "Session 04 notes". |
+| 04 | Dec 10 (planned Dec 6) | Subnet explorer UI + metrics | – | 🟡 | `fd89770` | All 5 tasks built and checked in a browser on live data. CI green. Two of three acceptance checks met (`/subnet/64` renders charts and the cross-check card; metrics tests pass). **Gap:** Lighthouse on `/` was not run: the command was blocked in the session, so the ≥85 score is unverified. See "Session 04 notes". |
 | 05 | Dec 7 | **SN64 Chutes** LLM layer + subnet registry | Chutes ($10) | ⬜ | | |
 | 06 | Dec 8 | **SN22 Desearch** evidence layer + GitHub activity | Desearch ($5 free) | ⬜ | | |
 | 07 | Dec 9 | **SN13 Data Universe** social momentum | Macrocosmos ($5 free) | ⬜ | | |
@@ -231,6 +231,8 @@
 
 ## Session 04 notes (Dec 10)
 **Verified locally:** `pnpm -r lint`, `pnpm -r typecheck`, `pnpm -r test` (404 web tests, 222 new) and `pnpm build` pass. `services/chain` was not touched.
+
+**CI:** green on `fd89770`, both jobs: https://github.com/Sirhid24k/alphabrief/actions/runs/48466340878
 
 **Acceptance:**
 - `/subnet/64` renders the 30-day chart and the Chain cross-check card. Checked in a browser against the hosted database and the deployed chain service, in the dev server and in a production build: Taostats and the chain agree on SN64 (14 validators, 15 miners, same owner); top 10 validators hold 98.9% of stake weight.
