@@ -15,7 +15,7 @@
 | 01 | Dec 2 (planned Dec 3) | Scaffold, CI, disclosure | GitHub | ✅ | `6c14ba1` | All 8 tasks done; pushed to the public repo; CI green (web + chain). See "Session 01 notes". |
 | 02 | Dec 10 (planned Dec 4) | Supabase schema + Taostats ingestion | Supabase, Taostats | ✅ | `559d9c4` | All 5 tasks done and both acceptance checks met on the hosted database: 137 subnets with snapshots, 30 days of history for each of the top 20. CI green. See "Session 02 notes". |
 | 03 | Dec 10 (planned Dec 5) | FastAPI chain service (bittensor SDK, Finney read-only) | Render (free) | ✅ | `a05d540` | All 6 tasks done. Deployed at https://alphabrief-chain.onrender.com; `/subnets/64/summary` returns real Finney data and matches Taostats. CI green. See "Session 03 notes". |
-| 04 | Dec 10 (planned Dec 6) | Subnet explorer UI + metrics | – | ✅ | `fd89770`, then the performance pass | All 5 tasks built and checked in a browser on live data. All three acceptance checks met: `/subnet/64` renders charts and the cross-check card; metrics tests pass; Lighthouse performance on `/` is 87 to 96 over ten runs (median 93) after a performance pass. The first build scored 78 and 80. See "Session 04 notes". |
+| 04 | Dec 10 (planned Dec 6) | Subnet explorer UI + metrics | – | ✅ | `fd89770`, `67cb4cf` | All 5 tasks built and checked in a browser on live data. All three acceptance checks met: `/subnet/64` renders charts and the cross-check card; metrics tests pass; Lighthouse performance on `/` is 87 to 96 over ten runs (median 93) after a performance pass. The first build scored 78 and 80. See "Session 04 notes". |
 | 05 | Dec 7 | **SN64 Chutes** LLM layer + subnet registry | Chutes ($10) | ⬜ | | |
 | 06 | Dec 8 | **SN22 Desearch** evidence layer + GitHub activity | Desearch ($5 free) | ⬜ | | |
 | 07 | Dec 9 | **SN13 Data Universe** social momentum | Macrocosmos ($5 free) | ⬜ | | |
@@ -233,7 +233,7 @@
 ## Session 04 notes (Dec 10)
 **Verified locally:** `pnpm -r lint`, `pnpm -r typecheck`, `pnpm -r test` (423 web tests, 241 new in this session) and `pnpm build` pass. `services/chain` was not touched.
 
-**CI:** green on `fd89770`, both jobs: https://github.com/Sirhid24k/alphabrief/actions/runs/48466340878
+**CI:** green on `fd89770`, both jobs: https://github.com/Sirhid24k/alphabrief/actions/runs/48466340878. Green on `67cb4cf` (the performance pass), both jobs: https://github.com/Sirhid24k/alphabrief/actions/runs/48489385358
 
 **Acceptance:**
 - `/subnet/64` renders the 30-day chart and the Chain cross-check card. Checked in a browser against the hosted database and the deployed chain service, in the dev server and in a production build: Taostats and the chain agree on SN64 (14 validators, 15 miners, same owner); top 10 validators hold 98.9% of stake weight.
@@ -243,7 +243,7 @@
   - How to read it: on this laptop a run swings by several points, and the first run after a build or a server start is low. The range is the result, not any one run. Session 15 re-measures on the deployed URL.
   - First-load JavaScript is 124 kB for `/` and 125 kB for a subnet page; Recharts is a separate chunk loaded only on subnet pages.
 
-**Performance pass (Dec 10, the second commit of the session):**
+**Performance pass (Dec 10, commit `67cb4cf`):**
 Lighthouse on the first build showed a fast first paint (1.0 s) followed by about a second of blocked main thread. A trace of the run showed where it went, and four things changed.
 - **The table renders 30 rows first.** All 137 were in the HTML, laid out and hydrated before anyone had scrolled. Now the first 30 rows of the current sort, filter and search are rendered; the rest are added when the end of the list comes within 800 px of the screen, or on "Show all 137 subnets". Search, sorting and filters still work over every subnet. Once the rest have been asked for they stay for the visit, so opening a subnet and going back returns to the same row. Tabbing past row 30 carries focus on to row 31. The page's HTML went from 218 kB to 143 kB, and from about 2,770 elements to about 780. (`lib/data/table-window.ts`, `components/explorer/subnet-table.tsx`)
 - **A fault in the first build, found on the way: with JavaScript off the table did not appear at all.** The `<Suspense>` boundary around it, added to spread out hydration, made React move the table out of the page's HTML into a hidden block that an inline script puts back. React does this to any boundary over about 12 kB, even on a static page. The boundary is gone and the table is back in the HTML. These notes said the page reads without JavaScript; for the table in `fd89770` that was wrong, and it was not checked after the boundary went in. Without script the table now shows its 30 rows and the other 107 subnets follow as plain links.
