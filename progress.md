@@ -14,7 +14,7 @@
 | 00 | Dec 2 | Day 0 — accounts & keys (manual, see START-HERE.md) | All (create accounts; top up later) | 🔄 | – | In place and used: GitHub (`Sirhid24k`), Supabase (URL, publishable and secret keys), Taostats (Free plan), `CRON_SECRET`. Still empty in `apps/web/.env.local` on Dec 10: Chutes, Desearch, Macrocosmos, Hippius, Telegram. Session 05 needs the Chutes key. |
 | 01 | Dec 2 (planned Dec 3) | Scaffold, CI, disclosure | GitHub | ✅ | `6c14ba1` | All 8 tasks done; pushed to the public repo; CI green (web + chain). See "Session 01 notes". |
 | 02 | Dec 10 (planned Dec 4) | Supabase schema + Taostats ingestion | Supabase, Taostats | ✅ | `559d9c4` | All 5 tasks done and both acceptance checks met on the hosted database: 137 subnets with snapshots, 30 days of history for each of the top 20. CI green. See "Session 02 notes". |
-| 03 | Dec 5 | FastAPI chain service (bittensor SDK, Finney read-only) | none | ⬜ | | |
+| 03 | Dec 10 (planned Dec 5) | FastAPI chain service (bittensor SDK, Finney read-only) | none | 🟡 | _this commit_ | Service, web client, cross-check and tests done; `/subnets/64/summary` returns real Finney data and matches Taostats. Open: the Render deploy (task 4), which needs Sirhid's Render account. See "Session 03 notes". |
 | 04 | Dec 6 | Subnet explorer UI + metrics | – | ⬜ | | |
 | 05 | Dec 7 | **SN64 Chutes** LLM layer + subnet registry | Chutes ($10) | ⬜ | | |
 | 06 | Dec 8 | **SN22 Desearch** evidence layer + GitHub activity | Desearch ($5 free) | ⬜ | | |
@@ -83,6 +83,7 @@
 |---|---|---|---|---|
 | Dec 2 | – | 0 | Session 01: no paid calls, no credits bought | 0 |
 | Dec 10 | Taostats, Supabase | 0 | Session 02: both on their free plans. About 200 Taostats requests used (verification, two ingests, one full backfill) of the 10,000 a month allowed. | 0 |
+| Dec 10 | Finney public RPC, Render | 0 | Session 03: chain reads need no key and cost nothing; `render.yaml` uses Render's free plan. About 12 more Taostats requests for live cross-checks. | 0 |
 
 ## Usage tracker (for /stats, pitch and community vote)
 | Date | Briefs generated | Unique users | Watchlists | Telegram subs | Notes |
@@ -91,7 +92,7 @@
 
 ## Open decisions / follow-ups
 - [ ] **Overdue:** confirm deadline time, edit-after-submit, community-vote timing on HackQuest (was due before Dec 10)
-- [ ] **Schedule:** Session 02 ran on Dec 10, six days after its planned date. Sessions 03 to 17 no longer fit one a day before the Dec 19 internal target; decide which to merge or move past Dec 19.
+- [ ] **Schedule:** Sessions 02 and 03 both ran on Dec 10, so the plan is five days behind (Session 04 was due Dec 6). Sessions 04 to 17 no longer fit one a day before the Dec 19 internal target; decide which to merge or move past Dec 19.
 - [ ] Until Session 15 deploys the daily cron, run `pnpm ingest` by hand once a day (4 Taostats requests, about 15 seconds) so the history has no gap after Dec 10.
 - [ ] Decide on SN1 Apex 5th integration (Session 13) — only if it does a distinct job
 - [ ] Sirhid: confirm Day 0 accounts and keys (row 00), then set it ✅
@@ -99,6 +100,9 @@
 - [ ] Session 04: build the header nav once real destinations exist; add the one primary action to the header.
 - [ ] Session 04: the explorer needs "latest snapshot per subnet". PostgREST cannot express `distinct on`, so add a view or function for it in migration `0002`. Charts must filter `taken_at >= subnets.registered_at` (a netuid can be reused by another team).
 - [ ] Session 04 or 09: fill `subnets.category`. Taostats has no categories (`tags` is always null); the ingest leaves the column alone.
+- [ ] Session 04: show the chain cross-check on the subnet page. `crossCheck()` returns a status and one sentence per check; top-10 stake share and the two HHI figures come from `getChainSubnetSummary()`. Treat "unavailable" as a banner, not an error.
+- [ ] Session 09: the brief should use `miner_coldkeys` against `miners` (one operator behind many miners) and `top10_validator_stake_share` as risk inputs.
+- [ ] Session 14: the chain service is public and unauthenticated. It is read-only and cached, and it validates the netuid, but it has no rate limit of its own yet.
 - [ ] Session 05: `usage_events` and the public views `usage_daily` / `usage_by_subnet` exist; `registry.track()` only has to insert.
 - [ ] Sessions 06 to 12: the stub tables (`evidence`, `social_signals`, `receipts`, `watchlists`, `alerts`, `rate_limits`) have row level security on and **no** policies, so only the service role can use them. Each session adds its columns and policies in its own migration.
 - [ ] Session 14: the layout has two inline scripts (the `js` class, next-themes). A CSP needs a nonce or hashes for them.
@@ -174,3 +178,36 @@
 - New packages: `@supabase/supabase-js` 2.120, and for development `tsx` 4.23 and `@electric-sql/pglite` 0.6 (in-memory Postgres for the migration test).
 - Fixtures are real recordings of all 137 subnets, with two edits: `seven_day_prices` cut to 2 points, and the 87 contact emails replaced with a placeholder.
 - `scripts/generate-secret.mjs` (already in the working tree, used to make `CRON_SECRET`) is committed with this session.
+
+## Session 03 notes (Dec 10)
+**Verified locally:** `pnpm -r lint`, `pnpm -r typecheck`, `pnpm -r test` (182 web tests, 30 new) pass. In `services/chain`: `ruff check` clean; `pytest` 86 passed and 1 skipped on Windows, 92 passed under WSL where the SDK is installed.
+
+**Live on Finney (Dec 10, block 9,688,6xx), service run under WSL:**
+- `GET /subnets/64/summary`: 256 neurons, 14 validators, 15 miners, owner `5FRYKhbm…`, top 10 validators hold 98.9% of validator stake weight, stake HHI 0.222, incentive HHI 0.100.
+- `GET /subnets`: 137 subnets. `GET /health`: head block. Unknown netuid: 404. Bad netuid: 422. Unreachable endpoint: 503 with the reason (tested with a dead address).
+- `pnpm crosscheck`: Taostats and the chain agree exactly on SN64 (14 / 15 / same owner) and SN13 (8 / 242 / same owner).
+- Timings: first connection about 9 s, then subnet list 2 s, one metagraph 0.7 s, a cached answer under 5 ms.
+
+**The bittensor SDK today (details in `docs/integrations.md`):**
+- Latest is `bittensor` 11.3.8, a rewrite: `bittensor.Client` (async) with read namespaces. None of the older `bt.subtensor()` / `bt.metagraph()` code applies.
+- It cannot be installed on Windows: its native core `bittensor-core` ships Linux and macOS wheels only, and a source build needs the MSVC toolchain. The service therefore runs in Docker or WSL. Unit tests use recorded chain data and run on Windows.
+- WSL here has Python 3.12 but no pip and no passwordless sudo. Working setup: uv on Windows installs the Linux wheels into `services/chain/.linux-site` (gitignored), and WSL's Python runs them. `services/chain/dev-wsl.sh` documents and wraps this. The launch config `chain` in `.claude/launch.json` starts it on port 8001.
+
+**What the numbers mean:**
+- `validators` = neurons with dividends above zero, `miners` = neurons with incentive above zero. These are the same rules Taostats uses, which is why the two can be compared directly. `validator_permits` (22 on SN64) is a different, larger number.
+- `total_stake_tao` = alpha staked to the subnet's hotkeys × spot price. Root TAO is reported separately and not added, because the same root TAO backs a validator on every subnet.
+- Concentration is measured on stake weight across validator-permit holders, and on incentive across hotkeys and across coldkeys. A figure is null, not zero, when there is nothing to measure.
+
+**Where this differs from the session prompt, and why:**
+- `/health` always answers HTTP 200 while the process runs; `ok` turns false with a reason when the chain is unreachable. A 503 there would make the host restart a healthy process over an RPC hiccup. The data endpoints do answer 503.
+- `/subnets` rows also carry `neurons`; the summary also carries `name`, `network`, `tempo`, `neurons`, `validator_permits`, `miner_coldkeys`, `alpha_stake`, `root_tao_stake`, `alpha_price_tao`, `owner_hotkey` and `hhi_incentive_by_coldkey`.
+- `crossCheck` checks miners and the owner as well as validators, allows counts to differ by 1 (the sources read different blocks), and adds an `overall` status.
+- Added `pnpm crosscheck <netuid>` to run the comparison by hand.
+- CI now also builds the Docker image and checks the container answers.
+
+**Other decisions:**
+- Read-only is tested, not only promised: `tests/test_read_only.py` parses the service source and fails on any SDK call outside the six reads, any plan / sign / submit method, or any identifier that mentions a wallet or key.
+- `tests/test_sdk_contract.py` checks the installed SDK still has the calls and fields the adapter uses, so an SDK change is caught in CI and not in production.
+- A custom RPC endpoint is shown as scheme and host only, so a key in its path can never appear in a response or log.
+- The web client never throws: it returns `ok`, `not_found` or `unavailable` with a reason. Good answers are cached for 5 minutes; failures are not cached.
+

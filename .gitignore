@@ -29,6 +29,8 @@ test-results/
 
 # Python
 .venv/
+# Linux builds of the chain service dependencies, for running it under WSL
+.linux-site/
 __pycache__/
 *.py[cod]
 .pytest_cache/

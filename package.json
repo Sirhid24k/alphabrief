@@ -15,6 +15,7 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "ingest": "pnpm --filter web exec tsx ../../scripts/ingest.ts",
-    "backfill": "pnpm --filter web exec tsx ../../scripts/backfill.ts"
+    "backfill": "pnpm --filter web exec tsx ../../scripts/backfill.ts",
+    "crosscheck": "pnpm --filter web exec tsx ../../scripts/crosscheck.ts"
   }
 }

@@ -2,6 +2,19 @@
 
 Dated record of work on AlphaBrief during the 2026 Bittensor Global Hackathon (Nov 27, 2026 to Jan 12, 2027). Newest first.
 
+## 2026-12-10: Session 03, read-only chain service with concentration metrics
+
+Our own reads from the Bittensor chain, so a brief does not rest on a third-party indexer alone.
+
+- **Chain service:** `services/chain` (FastAPI) reads Finney mainnet with the `bittensor` SDK 11.3, no wallet and no extrinsics. `GET /health`, `GET /subnets` and `GET /subnets/{netuid}/summary`. Answers are cached for 5 minutes, each chain call has a 20-second timeout, an unreachable chain gives HTTP 503 with the reason, and every request and chain call is logged as one JSON line.
+- **Concentration metrics:** pure functions `hhi(values)` and `top_share(values, k)`. The summary reports the share of stake weight held by the top 10 validators, and Herfindahl indexes for stake and for incentive, the latter also grouped by coldkey so one operator behind many miners shows up.
+- **Read-only, enforced by tests:** a test parses the service's source and fails if the SDK client is used for anything but six named reads, or if a wallet, key or submit method is referenced. Another checks the installed SDK still has the calls the service uses.
+- **Verified on live Finney:** SN64 shows 256 neurons, 14 validators, 15 miners, and the top 10 validators holding 98.9% of validator stake weight.
+- **Cross-check:** `apps/web/src/lib/data/chain.ts` is a typed client that never throws (`ok`, `not_found` or `unavailable` with a reason). `crossCheck(taostats, chain)` compares validators, miners and owner. Run live with `pnpm crosscheck`, Taostats and the chain agreed exactly on SN64 and SN13.
+- **Deploy files:** `services/chain/Dockerfile` and `render.yaml` (Render free plan, Docker). CI now builds the image and checks the container answers.
+- **Tests:** 92 Python tests and 30 new web tests (182 in all), on recorded chain data, so CI makes no network call.
+- **Note:** the SDK has no Windows build. The service runs in Docker or WSL; the unit tests run anywhere.
+
 ## 2026-12-10: Session 02, Supabase schema and Taostats ingestion
 
 A store of subnet metrics that every later feature reads from, refreshed daily.

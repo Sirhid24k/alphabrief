@@ -30,7 +30,7 @@ jobs:
       - run: pnpm test
 
   chain:
-    name: chain (ruff, pytest)
+    name: chain (ruff, pytest, docker)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -41,7 +41,24 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: services/chain/requirements-dev.txt
+          cache-dependency-path: |
+            services/chain/requirements.txt
+            services/chain/requirements-dev.txt
+      # Installs the bittensor SDK too (Linux wheels), so the SDK contract test runs here.
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
       - run: pytest
+      # The image Render deploys. The check hits "/", which makes no chain call,
+      # so CI does not depend on a public RPC being up.
+      - name: Build the Docker image
+        run: docker build -t alphabrief-chain .
+      - name: Start the container and check it answers
+        run: |
+          docker run -d --name chain -p 10000:10000 alphabrief-chain
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://localhost:10000/ -o index.json; then break; fi
+            sleep 1
+          done
+          cat index.json
+          grep -q '"read_only":true' index.json
+          docker logs chain

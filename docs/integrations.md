@@ -143,13 +143,68 @@ A netuid can be deregistered and registered again by another team. The ingest de
 
 | Field | Value |
 | --- | --- |
-| Role in AlphaBrief | Independent on-chain cross-check of Taostats: validator counts, stake concentration |
-| Module | `services/chain` (FastAPI), client in `apps/web/src/lib/data/chain.ts` |
-| Env | `BT_NETWORK` (service), `CHAIN_SERVICE_URL` (web) |
-| Verified on | |
-| SDK calls | |
-| Limits | |
+| Role in AlphaBrief | Independent on-chain cross-check of Taostats (validator and miner counts, owner), plus stake and incentive concentration that Taostats does not serve |
+| Module | `services/chain` (FastAPI). Web client `apps/web/src/lib/data/chain.ts`, comparison in `apps/web/src/lib/data/cross-check.ts` |
+| Env | Service: `BT_NETWORK` (default `finney`), optional `CHAIN_TIMEOUT_SECONDS` (20), `CACHE_TTL_SECONDS` (300), `LOG_LEVEL`. Web: `CHAIN_SERVICE_URL` |
+| Verified on | 2026-12-10, against the installed package `bittensor` 11.3.8 and live Finney (block 9,688,6xx) |
+| SDK | `bittensor>=11.3.8,<12`. Version 11 is a rewrite: one lean package (SDK and `btcli`), an async `bittensor.Client` with read namespaces, repository `RaoFoundation/subtensor`. Old snippets (`bt.subtensor()`, `bt.metagraph()`, `MockSubtensor`) do not apply. |
+| Endpoint | The SDK's default for `finney`: `wss://entrypoint-finney.opentensor.ai:443`, with the SDK's built-in fallback endpoints |
+| Limits | Public RPC, no key and no published quota. First connection about 9 s; then head block 0.2 s, subnet list 2 s, one metagraph 0.7 s. The service caches answers for 5 minutes and times out each call at 20 s. |
 | Price | Free. No wallet, no extrinsics. |
+
+#### SDK calls used
+
+All in `services/chain/app/chain.py`, the only file that imports the SDK:
+
+| Call | Returns | Used for |
+| --- | --- | --- |
+| `client = bittensor.Client(network)`, `await client.connect()` | Async client. No wallet is involved. | Connection |
+| `await client.block()` | Head block number | `/health` |
+| `await client.subnets.all()` | `SubnetInfo` per subnet: `netuid`, `tempo`, `neuron_count` (four batched storage-map reads) | `/subnets` |
+| `await client.subnets.subnet_names()` | `{netuid: name}` from `SubnetIdentitiesV3` | `/subnets` |
+| `await client.query_map(("SubtensorModule", "SubnetOwner"))` | `[(netuid, owner coldkey)]` | `/subnets` |
+| `await client.subnets.metagraph(netuid, commitments=False)` | `Metagraph` (one runtime-API call, `SubnetInfoRuntimeApi.get_metagraph`), or `None` if the subnet does not exist | `/subnets/{netuid}/summary` |
+
+From the `Metagraph` we read `name`, `block`, `tempo`, `owner_coldkey`, `owner_hotkey`, `price` and, per neuron, `validator_permit`, `incentive`, `dividends` (both 0 to 1), `alpha_stake`, `tao_stake`, `total_stake` (`Balance`, read through `.rao`).
+
+Read-only is enforced, not only intended: `tests/test_read_only.py` parses the service's source and fails if the client is used for anything but the calls above, if any method that plans, signs or submits is referenced, or if any identifier mentions a wallet or key. `tests/test_sdk_contract.py` checks that the installed SDK still has these calls and fields; it runs in CI on every push.
+
+#### Endpoints of the service
+
+| Endpoint | Answer |
+| --- | --- |
+| `GET /health` | `{ok, network, block, reason}`. Always HTTP 200 while the process is up; `ok` is false with a `reason` when the chain cannot be read, so a host does not restart a healthy process over an RPC hiccup. |
+| `GET /subnets` | `[{netuid, name, owner, tempo, neurons}]` |
+| `GET /subnets/{netuid}/summary` | See below. 404 `subnet_not_found` if the chain has no such subnet. |
+| any data endpoint, chain unreachable | HTTP 503 `{error: "chain_unavailable", reason, network}` with `Retry-After: 30` |
+
+Summary fields and their exact meaning:
+
+| Field | Meaning |
+| --- | --- |
+| `validators` | Neurons with `dividends > 0`. Same rule as Taostats `active_validators`. |
+| `miners` | Neurons with `incentive > 0`. Same rule as Taostats `active_miners`. |
+| `validator_permits`, `neurons` | Permit holders; registered neurons |
+| `miner_coldkeys` | Distinct coldkeys behind the miners. Fewer coldkeys than miners means one operator runs several. |
+| `alpha_stake`, `root_tao_stake` | Alpha staked to the registered hotkeys; root TAO backing them (the same root TAO backs a validator on every subnet) |
+| `total_stake_tao` | `alpha_stake` × spot price. Root TAO is not added. On Root the price is 1. |
+| `top10_validator_stake_share` | Share of stake weight (`total_stake`) held by the 10 largest permit holders |
+| `hhi_stake` | Herfindahl index, 0 to 1, of stake weight across permit holders |
+| `hhi_incentive`, `hhi_incentive_by_coldkey` | Herfindahl index of incentive across hotkeys, and after grouping hotkeys by coldkey |
+
+Concentration figures are null, not 0, when there is nothing to measure.
+
+#### Cross-check against Taostats
+
+`crossCheck(taostats, chain)` compares validators, miners and the owner address and returns `match`, `mismatch` or `unavailable` for each, with one plain sentence per check. Counts may differ by 1 and still match, because the two sources read different blocks. Checked live on 2026-12-10 with `pnpm crosscheck`: SN64 (14 validators, 15 miners) and SN13 (8 validators, 242 miners) matched exactly, owner included.
+
+#### Running it
+
+The SDK's native core, `bittensor-core`, ships wheels for Linux and macOS only. On Windows the service runs in Docker or WSL (`services/chain/dev-wsl.sh` explains the WSL setup); the unit tests run anywhere because they use recorded chain data.
+
+#### Hosting (Render)
+
+`render.yaml` at the repo root describes the service: Docker runtime, free plan, Frankfurt, `rootDir: services/chain`, health check `/health`, deploy after CI passes. Verified against `https://render.com/docs/blueprint-spec` on 2026-12-10. On the free plan the service sleeps after 15 idle minutes and takes about a minute to wake, and a workspace gets 750 instance hours a month. The web client treats a sleeping service as "unavailable" and the brief says the cross-check is missing.
 
 ### GitHub REST
 

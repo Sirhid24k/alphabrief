@@ -1,0 +1,16 @@
+# Render Blueprint for the read-only chain service (services/chain).
+# The web app deploys to Vercel and is not described here.
+services:
+  - type: web
+    name: alphabrief-chain
+    runtime: docker
+    plan: free
+    region: frankfurt
+    rootDir: services/chain
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    # Deploy a commit to main only after its CI checks pass.
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: BT_NETWORK
+        value: finney
