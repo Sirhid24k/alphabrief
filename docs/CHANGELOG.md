@@ -2,6 +2,22 @@
 
 Dated record of work on AlphaBrief during the 2026 Bittensor Global Hackathon (Nov 27, 2026 to Jan 12, 2027). Newest first.
 
+## 2026-12-10: Session 04, subnet explorer and detail pages
+
+The first pages a visitor can use: every subnet in one table, and a page per subnet with its history and a check against the chain.
+
+- **Explorer (`/`):** search by netuid or name ("64", "SN64", "chutes"; Enter opens the best match), four live network figures, category filters, and a table of all 137 subnets: netuid, name, category, emission share, 7-day change with a sparkline, net flow over 24 hours, alpha market cap and validators. Every column sorts from the mouse or the keyboard. On a phone each subnet is a compact three-line row with a "Sort by" list. The page is static and rebuilt from the database at most every 10 minutes.
+- **Subnet page (`/subnet/[netuid]`):** name, on-chain description, links, flags and eight metric cards; a 30-day chart with tabs for emission share, alpha price and TAO in pool; a net flow chart; and a disabled "Generate brief" button that says briefs are not live yet. Charts are Recharts, loaded only on this page, each with a table of the same values.
+- **Chain cross-check card:** the validator count, miner count and owner that Taostats reported, beside the same three read from a Finney node by our chain service, with a Match or Mismatch badge, plus the concentration figures only the chain read gives (top-10 stake share and three Herfindahl indexes). It loads after the page through `GET /api/subnets/{netuid}/chain`, and re-checks by itself while the free-hosted chain service wakes. Checked live: Taostats and the chain agree on SN64, SN75 and SN122.
+- **Metrics (`lib/metrics.ts`):** `pctChange()`, `trend()` and `flags()`. A flag states a measured fact: emission share down 20% or more in 7 days (ignored when the share was already under 0.1% of emission), net outflow 3 days running, a Herfindahl index above 0.25, or registered in the last 30 days. A test fails if a flag is ever worded as advice.
+- **Categories:** Taostats has none, so the explorer matches one from each subnet's own on-chain description with a short, ordered list of keyword rules. 105 of 137 subnets get a category; the rest show none. A category stored by a later session takes precedence.
+- **States:** a notice naming what is missing when the database or the chain service cannot be read (the rest of the page still renders), 404 for an unknown netuid, an error page, and empty states for no data and no search match.
+- **How it works (`/how-it-works`):** a stub with the four steps of a brief and the four subnets, each marked as planned and not wired in yet. The footer's subnet badges link to it.
+- **Header:** navigation with a full-screen sheet below 961px (scroll lock, Escape to close).
+- **Honest gaps in the data, shown as such:** net flow has no history before the first daily ingest on Dec 10, so its chart has one bar per day from then and says so. Snapshots older than a subnet's registration are dropped everywhere, because a netuid can be reused by another team.
+- **Tests:** 222 new web tests (404 in all), no network. `pnpm build` passes; first-load JavaScript is 124 kB for the explorer.
+- **Not verified:** the Lighthouse performance score for `/`. The audit could not be run in this session. Measured without throttling on a production build, the page paints its headline in under 0.3 s with no layout shift.
+
 ## 2026-12-10: Session 03, read-only chain service with concentration metrics
 
 Our own reads from the Bittensor chain, so a brief does not rest on a third-party indexer alone.

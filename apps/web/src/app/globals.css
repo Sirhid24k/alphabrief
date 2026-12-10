@@ -1,9 +1,10 @@
 /* AlphaBrief styles.
 
-   The design system is the product-designer skill's "paper and ink", ported in three files:
+   The design system is the product-designer skill's "paper and ink", ported in three files, plus one of our own:
      styles/tokens.css      the tokens (colour, type, radius, spacing, easing)
      styles/base.css        element rules, in Tailwind's base layer
      styles/components.css  component classes (.btn, .card, .wrap, .label ...), in the components layer
+     styles/app.css         AlphaBrief's own component classes (search, subnet table, badges, charts), same tokens
 
    This file wires Tailwind and shadcn/ui onto those tokens, so every utility and every shadcn
    component resolves to the same values. Add no raw colour, radius or easing anywhere else. */
@@ -14,6 +15,7 @@
 @import "../styles/tokens.css";
 @import "../styles/base.css";
 @import "../styles/components.css";
+@import "../styles/app.css";
 
 /* `dark:` follows the tokens' own switch: forced by data-theme, otherwise the OS setting. */
 @custom-variant dark {

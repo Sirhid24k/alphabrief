@@ -10,7 +10,6 @@
  */
 
 import type { ChainResult, ChainSubnetSummary } from "./chain";
-import type { SubnetLatest } from "./taostats-mapping";
 
 export type CheckStatus = "match" | "mismatch" | "unavailable";
 
@@ -25,6 +24,16 @@ export interface CrossCheck {
   overall: CheckStatus;
   /** One plain sentence per check, ready to show next to the figures. */
   notes: string[];
+}
+
+/**
+ * The Taostats facts the cross-check compares. A `SubnetLatest` straight from
+ * the Taostats client satisfies this, and so does a subnet row with a stored
+ * snapshot's counts.
+ */
+export interface TaostatsFacts {
+  subnet: { netuid: number; owner_ss58: string | null };
+  snapshot: { validators: number | null; miners: number | null };
 }
 
 export interface CrossCheckOptions {
@@ -86,7 +95,7 @@ function overallOf(statuses: CheckStatus[]): CheckStatus {
  * why, and never guesses.
  */
 export function crossCheck(
-  taostats: SubnetLatest | null,
+  taostats: TaostatsFacts | null,
   chain: ChainResult<ChainSubnetSummary>,
   options: CrossCheckOptions = {},
 ): CrossCheck {

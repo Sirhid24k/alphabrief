@@ -18,6 +18,10 @@ interface HeadlineProps {
 /**
  * The design system's two-tone headline. Each word sits in a mask and rises
  * into place, 55ms apart, the first time the headline scrolls into view.
+ *
+ * An h1 is always at the top of its page, so it plays the same entrance from
+ * CSS alone (`data-eager`, see app.css): the page's main headline never waits
+ * for JavaScript to arrive, which matters on a slow connection.
  */
 export function Headline({ as = "h2", lead, turn, className }: HeadlineProps) {
   const [ref, shown] = useReveal<HTMLHeadingElement>();
@@ -26,7 +30,7 @@ export function Headline({ as = "h2", lead, turn, className }: HeadlineProps) {
   const turnWords = turn ? turn.split(/\s+/).filter(Boolean) : [];
 
   return (
-    <Tag ref={ref} className={cn("split", shown && "in", className)}>
+    <Tag ref={ref} className={cn("split", shown && "in", className)} data-eager={as === "h1" ? "" : undefined}>
       <Words words={leadWords} offset={0} />
       {turnWords.length > 0 && (
         <>

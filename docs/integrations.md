@@ -198,6 +198,19 @@ Concentration figures are null, not 0, when there is nothing to measure.
 
 `crossCheck(taostats, chain)` compares validators, miners and the owner address and returns `match`, `mismatch` or `unavailable` for each, with one plain sentence per check. Counts may differ by 1 and still match, because the two sources read different blocks. Checked live on 2026-12-10 with `pnpm crosscheck`: SN64 (14 validators, 15 miners) and SN13 (8 validators, 242 miners) matched exactly, owner included.
 
+#### Cross-check on the subnet page
+
+`GET /api/subnets/{netuid}/chain` (`apps/web/src/app/api/subnets/[netuid]/chain/route.ts`) feeds the Chain cross-check card. It compares the newest **stored** Taostats snapshot that has neuron counts with a chain read made at request time, so it costs no Taostats request. Added 2026-12-10.
+
+| Field | Value |
+| --- | --- |
+| Answer | `{ netuid, taostats, chain, check, flags, taostatsAgeHours, caveat, checkedAt }`, built by `buildChainCheck()` in `lib/data/chain-check.ts` |
+| Status codes | 200 whenever it can say something, also when the chain service is down (`chain.status` is then `unavailable` with the reason). 400 only for a netuid that is not a whole number from 0 to 65535. |
+| Timeout | The chain read is cut off at 8 s; the route sets `maxDuration = 15` |
+| Caching | `public, s-maxage=300, stale-while-revalidate=600` for a good chain read; `no-store` for anything else, so a sleeping service is asked again |
+| Staleness | The stored snapshot can be a day old. When a count differs and the snapshot is more than 2 hours old (an epoch is about 72 minutes), the answer carries a caveat that time may explain part of the difference. |
+| In the page | The card asks after the page is on screen, shows a skeleton, and asks again up to 3 times, 20 s apart, while the service wakes |
+
 #### Running it
 
 The SDK's native core, `bittensor-core`, ships wheels for Linux and macOS only. On Windows the service runs in Docker or WSL (`services/chain/dev-wsl.sh` explains the WSL setup); the unit tests run anywhere because they use recorded chain data.
@@ -232,6 +245,20 @@ Live at `https://alphabrief-chain.onrender.com` since 2026-12-10. `render.yaml` 
 | Schema | `supabase/migrations/0001_init.sql`. Row level security is on for every table. Public read on `subnets`, `snapshots` and public `reports`; `usage_events` is reachable only through the views `usage_daily` and `usage_by_subnet`. |
 | Applying a migration | The API keys cannot run DDL. Paste the file into the dashboard's SQL Editor, or run `npx supabase db push` after `npx supabase link`. Every statement in `0001_init.sql` can run twice. |
 | Tested by | `apps/web/test/migration.test.ts` applies the real file to an in-memory Postgres (PGlite) and checks each access rule |
+| Reading for pages | `apps/web/src/lib/supabase/public.ts` (publishable key, so only what row level security makes public) and `apps/web/src/lib/data/queries.ts`. Added 2026-12-10. Next.js may reuse an answer for 600 s. |
+| Row limit | The API returns at most 1,000 rows per request (checked 2026-12-10: `Content-Range: 0-999/1480`). `snapshotsSince()` pages with `.range()` in a total order (`taken_at desc, netuid`). |
+| Explorer query | No "latest per subnet" view: PostgREST has no `distinct on`, and the table needs the value 7 days back and the days between anyway. One window of 9 days ending on the newest snapshot (about 1,350 rows, 2 pages) gives the latest figures, the 7-day change and the sparkline. |
+| JSON columns | A field inside `raw` is selected with `description:raw->identity->>description` and filtered with `.not("raw->identity", "is", null)`. Only ingest rows carry `raw.identity`; backfilled rows do not. |
+
+### Recharts (charts)
+
+| Field | Value |
+| --- | --- |
+| Role in AlphaBrief | The line and bar charts on the subnet page |
+| Module | `apps/web/src/components/subnet/chart-canvas.tsx`, the only file that imports it; loaded on demand by `history-charts.tsx` with `next/dynamic` and `ssr: false` |
+| Version | `recharts` 3.11.3 with peer `react-is`, checked against the installed types on 2026-12-10 |
+| API used | `ResponsiveContainer`, `LineChart`, `BarChart`, `Line`, `Bar`, `XAxis`, `YAxis`, `CartesianGrid`, `ReferenceLine`, `Tooltip` with a `content` function (`TooltipContentProps`), `accessibilityLayer` |
+| Notes | Colours are passed as CSS variables (`stroke="var(--text)"`), so charts follow the theme with no script. The y-axis range and ticks come from `lib/chart-scale.ts`, not from Recharts' defaults. |
 
 ### Vercel Cron
 

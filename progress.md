@@ -15,7 +15,7 @@
 | 01 | Dec 2 (planned Dec 3) | Scaffold, CI, disclosure | GitHub | ✅ | `6c14ba1` | All 8 tasks done; pushed to the public repo; CI green (web + chain). See "Session 01 notes". |
 | 02 | Dec 10 (planned Dec 4) | Supabase schema + Taostats ingestion | Supabase, Taostats | ✅ | `559d9c4` | All 5 tasks done and both acceptance checks met on the hosted database: 137 subnets with snapshots, 30 days of history for each of the top 20. CI green. See "Session 02 notes". |
 | 03 | Dec 10 (planned Dec 5) | FastAPI chain service (bittensor SDK, Finney read-only) | Render (free) | ✅ | `a05d540` | All 6 tasks done. Deployed at https://alphabrief-chain.onrender.com; `/subnets/64/summary` returns real Finney data and matches Taostats. CI green. See "Session 03 notes". |
-| 04 | Dec 6 | Subnet explorer UI + metrics | – | ⬜ | | |
+| 04 | Dec 10 (planned Dec 6) | Subnet explorer UI + metrics | – | 🟡 | _pending_ | All 5 tasks built and checked in a browser on live data. Two of three acceptance checks met (`/subnet/64` renders charts and the cross-check card; metrics tests pass). **Gap:** Lighthouse on `/` was not run: the command was blocked in the session, so the ≥85 score is unverified. See "Session 04 notes". |
 | 05 | Dec 7 | **SN64 Chutes** LLM layer + subnet registry | Chutes ($10) | ⬜ | | |
 | 06 | Dec 8 | **SN22 Desearch** evidence layer + GitHub activity | Desearch ($5 free) | ⬜ | | |
 | 07 | Dec 9 | **SN13 Data Universe** social momentum | Macrocosmos ($5 free) | ⬜ | | |
@@ -84,6 +84,7 @@
 | Dec 2 | – | 0 | Session 01: no paid calls, no credits bought | 0 |
 | Dec 10 | Taostats, Supabase | 0 | Session 02: both on their free plans. About 200 Taostats requests used (verification, two ingests, one full backfill) of the 10,000 a month allowed. | 0 |
 | Dec 10 | Finney public RPC, Render | 0 | Session 03: chain reads need no key and cost nothing; `render.yaml` uses Render's free plan. About 12 more Taostats requests for live cross-checks. | 0 |
+| Dec 10 | Supabase, Render | 0 | Session 04: the explorer reads Supabase (free plan) and the deployed chain service (free plan). No Taostats request and no paid call. | 0 |
 
 ## Usage tracker (for /stats, pitch and community vote)
 | Date | Briefs generated | Unique users | Watchlists | Telegram subs | Notes |
@@ -93,14 +94,20 @@
 ## Open decisions / follow-ups
 - [ ] **Overdue:** confirm deadline time, edit-after-submit, community-vote timing on HackQuest (was due before Dec 10)
 - [ ] **Schedule:** Sessions 02 and 03 both ran on Dec 10, so the plan is five days behind (Session 04 was due Dec 6). Sessions 04 to 17 no longer fit one a day before the Dec 19 internal target; decide which to merge or move past Dec 19.
-- [ ] Until Session 15 deploys the daily cron, run `pnpm ingest` by hand once a day (4 Taostats requests, about 15 seconds) so the history has no gap after Dec 10.
+- [ ] Until Session 15 deploys the daily cron, run `pnpm ingest` by hand once a day (4 Taostats requests, about 15 seconds) so the history has no gap after Dec 10. It matters more since Session 04: the net flow chart gains one bar per daily ingest, and the "net outflow 3 days running" flag needs three days in a row.
 - [ ] Decide on SN1 Apex 5th integration (Session 13) — only if it does a distinct job
 - [ ] Sirhid: confirm Day 0 accounts and keys (row 00), then set it ✅
-- [ ] Session 04: port the rest of the design system's motion as React components when a page first needs them (count-up, sequence demos, hash scramble, meter, magnetic buttons, arrow-key tabs, toast, nav sheet and mega menu). Their CSS is already in `apps/web/src/styles/components.css`.
-- [ ] Session 04: build the header nav once real destinations exist; add the one primary action to the header.
-- [ ] Session 04: the explorer needs "latest snapshot per subnet". PostgREST cannot express `distinct on`, so add a view or function for it in migration `0002`. Charts must filter `taken_at >= subnets.registered_at` (a netuid can be reused by another team).
-- [ ] Session 04 or 09: fill `subnets.category`. Taostats has no categories (`tags` is always null); the ingest leaves the column alone.
-- [ ] Session 04: show the chain cross-check on the subnet page. `crossCheck()` returns a status and one sentence per check; top-10 stake share and the two HHI figures come from `getChainSubnetSummary()`. Treat "unavailable" as a banner, not an error.
+- [ ] **Sirhid: run Lighthouse on `/` and record the score here** (Session 04 acceptance, ≥85). Against a production build: `pnpm build`, then `pnpm --filter web start`, then `npx lighthouse http://localhost:3000 --only-categories=performance --view`; or open the page in Chrome and use DevTools → Lighthouse. The session could not run it (see "Session 04 notes").
+- [x] Session 04: motion ported as React components: count-up (`motion/count-up.tsx`), numbered steps (`motion/steps.tsx`), arrow-key tabs (chart card), nav sheet (header).
+- [ ] Session 10: port the remaining motion when the report page needs it: sequence demos, hash scramble, meter, magnetic buttons, toast, mega menu. Their CSS is already in `apps/web/src/styles/components.css`.
+- [x] Session 04: header nav built (Explorer, How it works, and the full-screen sheet below 961px).
+- [ ] Session 10: wire the "Generate brief" button on `/subnet/[netuid]` (it is disabled and says briefs are not live), and add it to the header as the one primary action. The header has no primary until then, so no view has two.
+- [x] Session 04: "latest snapshot per subnet" solved without migration `0002`. The explorer needs the value 7 days back and the days between as well, so it reads one 9-day window in pages of 1,000 (`lib/data/queries.ts`). Every series drops snapshots older than `registered_at`.
+- [ ] Session 09: classify each subnet with evidence and write `subnets.category`. Until then the explorer matches a category from the subnet's own on-chain description by keyword (`lib/data/categories.ts`); a stored category wins over the match. 105 of 137 subnets get one today.
+- [x] Session 04: the chain cross-check is on the subnet page, loaded after the page through `GET /api/subnets/{netuid}/chain`.
+- [ ] Session 14: `GET /api/subnets/{netuid}/chain` is public and each uncached call makes one chain read. It validates the netuid and good answers are cached for 5 minutes, but it has no rate limit yet.
+- [ ] Session 15: on Vercel, check the cross-check route's limits: it sets `maxDuration = 15` and cuts the chain read off at 8 s.
+- [ ] Later: below 961px the nav sheet needs JavaScript. With scripts off the only way to "How it works" on a phone is the footer link.
 - [ ] Session 09: the brief should use `miner_coldkeys` against `miners` (one operator behind many miners) and `top10_validator_stake_share` as risk inputs.
 - [ ] Session 15: add `CHAIN_SERVICE_URL=https://alphabrief-chain.onrender.com` to the Vercel project. It is set in `apps/web/.env.local` only.
 - [ ] Session 15 (or sooner): Render got the repo by its public URL, so it does **not** redeploy on push. After a change under `services/chain`, open the service in Render and choose Manual Deploy, or connect the GitHub account in Render so `autoDeployTrigger: checksPass` in `render.yaml` takes effect.
@@ -222,3 +229,53 @@
 - A custom RPC endpoint is shown as scheme and host only, so a key in its path can never appear in a response or log.
 - The web client never throws: it returns `ok`, `not_found` or `unavailable` with a reason. Good answers are cached for 5 minutes; failures are not cached.
 
+## Session 04 notes (Dec 10)
+**Verified locally:** `pnpm -r lint`, `pnpm -r typecheck`, `pnpm -r test` (404 web tests, 222 new) and `pnpm build` pass. `services/chain` was not touched.
+
+**Acceptance:**
+- `/subnet/64` renders the 30-day chart and the Chain cross-check card. Checked in a browser against the hosted database and the deployed chain service, in the dev server and in a production build: Taostats and the chain agree on SN64 (14 validators, 15 miners, same owner); top 10 validators hold 98.9% of stake weight.
+- Metrics tests pass: `lib/metrics.test.ts` covers `pctChange()`, `trend()` and `flags()`.
+- **Lighthouse ≥85 on `/`: not measured.** The session's permission check blocked downloading and running the `lighthouse` package, and nothing was done to get around it. What was measured instead, in the built-in browser on a production build, on this machine, with no throttling (so these are not Lighthouse numbers): first paint and largest paint together at 0.2 to 0.3 s (the headline), layout shift 0 to 0.014, about 4 ms of blocked main thread at 390 px wide and about 85 ms at 1440 px. First-load JavaScript is 124 kB for `/` and 125 kB for a subnet page; Recharts is a separate chunk loaded only on subnet pages.
+
+**What was built:**
+- `/`: hero with the search, four live figures, category filter pills and the sortable table of all 137 subnets. Static, rebuilt at most every 10 minutes.
+- `/subnet/[netuid]`: name, description, links and flags; eight metric cards; a chart card with tabs (emission share, alpha price, TAO in pool) and a net flow card; the Chain cross-check card; a disabled "Generate brief" button. Built on first visit, then cached for 10 minutes.
+- `/how-it-works`: a stub with the four steps and the four subnets, each marked "planned for the brief, not wired in yet". The footer badges link to each subnet's card.
+- `GET /api/subnets/{netuid}/chain`: the stored Taostats counts beside a fresh chain read, the verdict, and the concentration flags.
+- States: 404 for an unknown or malformed netuid, an error page, a notice when the database cannot be read (the page still renders; the cross-check card still works because it reads the chain directly), a notice and automatic re-checks while the chain service wakes, empty states for no data and no search match.
+
+**Worth knowing for the product (Dec 10 data):**
+- Emission is concentrated and moving: the top 10 subnets take 51.4% of it, 22 subnets receive none, and the median subnet lost 29% of its emission share in 7 days while a handful gained (SN110 went from 0 to 3.3%).
+- 87 of 137 pools had more TAO sold than bought in the last 24 hours.
+- The chain read flags what Taostats does not show: on SN75 Hippius the incentive HHI is 0.996 and the stake HHI 0.291, both past the 0.25 line.
+
+**Decisions on the flags:**
+- `flags()` raises: emission share down 20% or more in 7 days; net outflow 3 days running; stake or incentive HHI above 0.25; registered in the last 30 days.
+- The emission flag has a floor: the share 7 days ago must be at least 0.1% of all emission. Without it 58 subnets were flagged, most of them for a share that was already next to nothing (SN13: 0.0017% to 0.0010%). With it, 15 are.
+- A change past +999% is written ">999%". The exact figure (one subnet showed +9,313,379%) only says the starting value was near zero.
+- Flags are worded as facts. A test fails if one contains "buy", "sell", "guaranteed", "should" or "avoid".
+
+**Net flow history is short, on purpose:** Taostats serves no daily history for net flow, so the chart has one bar per daily ingest, starting Dec 10. An estimate from pool depth was tried and rejected: on SN64 the change in pool TAO less the emission paid in gave about −222 TAO a day against a reported −1,518, so the two do not measure the same thing. The card says when its readings start and shows nothing it did not measure.
+
+**Where the skill won over the prompt (tie-break rule):**
+- Hero copy is two sentences, "Due diligence for Bittensor subnets." and "With receipts.", not one sentence with a dash.
+- Changes are not coloured. Green is reserved for verified facts, so a rise and a fall are told apart by sign and arrow. A flag is a small red dot. The "Match" badge on the cross-check is green, because two independent sources agreeing is a verified state.
+- The column the prompt calls "7d Δ" is headed "7d change": in the uppercase mono label the Δ read as a sort arrow.
+
+**Named exceptions to the skill:**
+- The table has no two-tone h2 of its own. It sits in the hero's section under a screen-reader heading, so its first rows are on the first screen at 1440 × 900. With its own section head it started at 1,026 px, below the fold.
+- The subnet table stacks into compact rows at 760px, not the system's 640px: it has eight columns and runs out of room sooner. Between 761px and 1100px columns leave one at a time (sparkline and header units, then validators, then category) so the table never scrolls sideways.
+- An h1 plays its entrance from CSS, not from script (`data-eager`): the same rise, without waiting for JavaScript.
+
+**Viewports checked in a real browser:** 390 × 844, 768 × 1024, 1440 × 900, and 700, 761, 861, 960, 961, 1024, 1101, 1280 wide for the table. No horizontal page scroll at any of them; the nav flips at 960 / 961; gutter 16 / 20 and header 60 / 68 match the system's table; buttons 48px, filter pills and the sort select 40px, nav sheet rows 61px. Light and dark both checked. Keyboard: column headers sort with Enter and Space and report `aria-sort`; chart tabs move with the arrow keys; Escape closes the nav sheet and returns focus.
+
+**Other decisions:**
+- No `loading.tsx` at any route. With one, the cached HTML of a page is its skeleton, and the real content is swapped in by script: nothing to read with JavaScript off, and a later paint. Pages are complete HTML instead. Skeletons are where data really loads in the browser: the cross-check card and the charts. A clicked row dims and reports `aria-busy` while its page is built.
+- Pages read the database with the publishable key (`lib/supabase/public.ts`), not the service role, so a bug in a read path cannot reach private rows.
+- The cross-check compares a stored Taostats snapshot (up to a day old) with the chain now. When a count differs and the snapshot is more than 2 hours old, the card adds that time may explain part of it.
+- Chart axes use round ticks over a range at least 10% of the data's average (`lib/chart-scale.ts`), so a series that moved 0.3% does not look like a swing. Sparklines use the same floor. Each chart has a "View as table" of the same values.
+- The table's 137 rows are wrapped in a Suspense boundary so React hydrates them after the rest of the page, in slices. Row links are plain anchors with a click handler, not `next/link` (137 of those would each prefetch). On phones off-screen rows use `content-visibility: auto`.
+- New package: `recharts` 3.11.3 (and its peer `react-is`).
+- `.claude/launch.json` (local only, not in git) gained two entries: `web-prod` serves the production build on port 3100, and `web-offline` starts the dev server with unreachable database and chain URLs to show the degraded pages.
+
+**Caution for the next browser check:** while the Browser pane is hidden, a page runs as a background page and animation frames do not fire. A page that streams content into a Suspense boundary then stays on its fallback and looks broken. Show the pane before judging a page.
