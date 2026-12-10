@@ -2,6 +2,18 @@
 
 Dated record of work on AlphaBrief during the 2026 Bittensor Global Hackathon (Nov 27, 2026 to Jan 12, 2027). Newest first.
 
+## 2026-12-10: Session 02, Supabase schema and Taostats ingestion
+
+A store of subnet metrics that every later feature reads from, refreshed daily.
+
+- **Schema:** `supabase/migrations/0001_init.sql` creates `subnets` and `snapshots` (unique on `netuid, taken_at`, so a repeated run updates instead of duplicating), plus stub tables for later sessions: `reports`, `evidence`, `social_signals`, `receipts`, `watchlists`, `alerts`, `usage_events`, `rate_limits`. Row level security is on everywhere. The public can read `subnets`, `snapshots` and public `reports`; `usage_events` is reachable only through the aggregate views `usage_daily` and `usage_by_subnet`.
+- **Taostats client:** `apps/web/src/lib/data/taostats.ts` on the new Taostats API v1 (the old `/api/.../v1` paths are retired). `listSubnets()`, `getSubnetLatest(netuid)` and `getSubnetHistory(netuid, days)`, with zod-validated responses, a 10-minute cache, retries with exponential backoff and a sliding-window limiter for the Free plan's 5 requests a minute. Amounts are converted from RAO with string arithmetic, so nothing is rounded. The raw Taostats rows are kept on every snapshot.
+- **Emission share, verified on live data:** a subnet's TAO emission per block is its pool injection plus the chain's buy of its alpha, divided by the TAO emitted to all subnets. The sum over all 137 subnets came to 499,999,920 RAO, the chain's 0.5 TAO per block less rounding.
+- **Ingest:** `GET` and `POST /api/cron/ingest`, guarded by `Authorization: Bearer $CRON_SECRET` with a constant-time check. `apps/web/vercel.json` schedules it daily at 00:15 UTC. `pnpm ingest` runs the same job by hand (`--dry-run` writes nothing). A daily run never erases a category or handle stored by a later session, and replaces the row whole when a netuid is registered again by another team.
+- **Backfill:** `pnpm backfill` writes daily history per subnet: prices for every subnet first (up to 20 subnets per request), then emission share subnet by subnet, largest market cap first. It can be stopped and run again.
+- **Tests:** 136 new tests (152 in all). Recorded Taostats responses for all 137 subnets live in `apps/web/test/fixtures/taostats/`, so CI makes no live call. `apps/web/test/migration.test.ts` applies the real migration to an in-memory Postgres (PGlite) and checks each access rule as the `anon`, `authenticated` and `service_role` roles.
+- **Docs:** `docs/integrations.md` records the Taostats endpoints, units, limits, the column mapping and the request budget, plus notes on Supabase keys and Vercel Cron.
+
 ## 2026-12-02: Session 01, scaffold, CI and disclosure
 
 First commit. Nothing existed before today.

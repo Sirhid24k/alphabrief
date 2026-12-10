@@ -1,0 +1,8 @@
+{
+  "pagination": {"current_page":1,"per_page":3,"total_items":8283934,"total_pages":333334,"next_page":2,"prev_page":null},
+  "data": [
+    {"block_number":9688158,"timestamp":"2026-12-10T00:21:48.001Z","total_issuance":"11813149806762676","emission":"500000000"},
+    {"block_number":9688157,"timestamp":"2026-12-10T00:21:36.000Z","total_issuance":"11813149309650147","emission":"500000000"},
+    {"block_number":9688156,"timestamp":"2026-12-10T00:21:24.000Z","total_issuance":"11813148810029343","emission":"500000000"}
+  ]
+}

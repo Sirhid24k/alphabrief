@@ -1,0 +1,9 @@
+{
+  "pagination": {"current_page":1,"per_page":200,"total_items":4,"total_pages":1,"next_page":null,"prev_page":null},
+  "data": [
+    {"netuid":64,"block_number":9662400,"timestamp":"2026-12-06T10:29:48.000Z","emission":"7468082","excess_tao":"28004514","neuron_registration_cost":"500000","recycled_24_hours":"0","owner_share":"0.17999542229343099107","validator_share":"0.41000228885328450443","miner_share":"0.41000228885328450449","validator_root_share":"0.05250730322407491069","validator_alpha_share":"0.35749498562920959374","burn_share":"0","recycle_share":"0"},
+    {"netuid":64,"block_number":9669600,"timestamp":"2026-12-07T10:30:12.000Z","emission":"7487246","excess_tao":"28105099","neuron_registration_cost":"500000","recycled_24_hours":"0","owner_share":"0.17999542229343099107","validator_share":"0.41000228885328450443","miner_share":"0.41000228885328450449","validator_root_share":"0.0525803509385420085","validator_alpha_share":"0.35742193791474249593","burn_share":"0","recycle_share":"0"},
+    {"netuid":64,"block_number":9676800,"timestamp":"2026-12-08T10:30:12.000Z","emission":"7442961","excess_tao":"28013854","neuron_registration_cost":"500000","recycled_24_hours":"0","owner_share":"0.17999542229343099107","validator_share":"0.41000228885328450443","miner_share":"0.41000228885328450449","validator_root_share":"0.05256021181664110157","validator_alpha_share":"0.35744207703664340286","burn_share":"0","recycle_share":"0"},
+    {"netuid":64,"block_number":9684000,"timestamp":"2026-12-09T10:30:12.000Z","emission":"7347280","excess_tao":"26796749","neuron_registration_cost":"500000","recycled_24_hours":"0","owner_share":"0.17999542229343099107","validator_share":"0.41000228885328450443","miner_share":"0.41000228885328450449","validator_root_share":"0.0525354283236159863","validator_alpha_share":"0.35746686052966851813","burn_share":"0","recycle_share":"0"}
+  ]
+}

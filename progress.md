@@ -11,9 +11,9 @@
 ## Session log
 | # | Date | Session | Keys & credits needed | Status | Commit | Notes / blockers |
 |---|---|---|---|---|---|---|
-| 00 | Dec 2 | Day 0 — accounts & keys (manual, see START-HERE.md) | All (create accounts; top up later) | 🔄 | – | GitHub account confirmed (`Sirhid24k`). The other accounts and keys are Sirhid's to confirm; Session 01 needed none of them. |
+| 00 | Dec 2 | Day 0 — accounts & keys (manual, see START-HERE.md) | All (create accounts; top up later) | 🔄 | – | In place and used: GitHub (`Sirhid24k`), Supabase (URL, publishable and secret keys), Taostats (Free plan), `CRON_SECRET`. Still empty in `apps/web/.env.local` on Dec 10: Chutes, Desearch, Macrocosmos, Hippius, Telegram. Session 05 needs the Chutes key. |
 | 01 | Dec 2 (planned Dec 3) | Scaffold, CI, disclosure | GitHub | ✅ | `6c14ba1` | All 8 tasks done; pushed to the public repo; CI green (web + chain). See "Session 01 notes". |
-| 02 | Dec 4 | Supabase schema + Taostats ingestion | Supabase, Taostats | ⬜ | | |
+| 02 | Dec 10 (planned Dec 4) | Supabase schema + Taostats ingestion | Supabase, Taostats | 🟡 | _this commit_ | All 5 tasks built, tested (152 tests) and verified against live Taostats. One manual step is open: `0001_init.sql` is not applied to the Supabase project yet, so the live ingest and backfill have not run. See "Session 02 notes". |
 | 03 | Dec 5 | FastAPI chain service (bittensor SDK, Finney read-only) | none | ⬜ | | |
 | 04 | Dec 6 | Subnet explorer UI + metrics | – | ⬜ | | |
 | 05 | Dec 7 | **SN64 Chutes** LLM layer + subnet registry | Chutes ($10) | ⬜ | | |
@@ -82,6 +82,7 @@
 | Date | Provider | Amount | Purpose | Running total |
 |---|---|---|---|---|
 | Dec 2 | – | 0 | Session 01: no paid calls, no credits bought | 0 |
+| Dec 10 | Taostats, Supabase | 0 | Session 02: both on their free plans. About 25 Taostats requests used while verifying (10,000 a month allowed). | 0 |
 
 ## Usage tracker (for /stats, pitch and community vote)
 | Date | Briefs generated | Unique users | Watchlists | Telegram subs | Notes |
@@ -89,13 +90,20 @@
 | | | | | | |
 
 ## Open decisions / follow-ups
-- [ ] Confirm deadline time, edit-after-submit, community-vote timing on HackQuest (before Dec 10)
+- [ ] **Overdue:** confirm deadline time, edit-after-submit, community-vote timing on HackQuest (was due before Dec 10)
+- [ ] **Schedule:** Session 02 ran on Dec 10, six days after its planned date. Sessions 03 to 17 no longer fit one a day before the Dec 19 internal target; decide which to merge or move past Dec 19.
+- [ ] Sirhid: apply `supabase/migrations/0001_init.sql` in the Supabase SQL Editor, then run `pnpm ingest` and `pnpm backfill` (Session 02 acceptance).
 - [ ] Decide on SN1 Apex 5th integration (Session 13) — only if it does a distinct job
 - [ ] Sirhid: confirm Day 0 accounts and keys (row 00), then set it ✅
 - [ ] Session 04: port the rest of the design system's motion as React components when a page first needs them (count-up, sequence demos, hash scramble, meter, magnetic buttons, arrow-key tabs, toast, nav sheet and mega menu). Their CSS is already in `apps/web/src/styles/components.css`.
 - [ ] Session 04: build the header nav once real destinations exist; add the one primary action to the header.
+- [ ] Session 04: the explorer needs "latest snapshot per subnet". PostgREST cannot express `distinct on`, so add a view or function for it in migration `0002`. Charts must filter `taken_at >= subnets.registered_at` (a netuid can be reused by another team).
+- [ ] Session 04 or 09: fill `subnets.category`. Taostats has no categories (`tags` is always null); the ingest leaves the column alone.
+- [ ] Session 05: `usage_events` and the public views `usage_daily` / `usage_by_subnet` exist; `registry.track()` only has to insert.
+- [ ] Sessions 06 to 12: the stub tables (`evidence`, `social_signals`, `receipts`, `watchlists`, `alerts`, `rate_limits`) have row level security on and **no** policies, so only the service role can use them. Each session adds its columns and policies in its own migration.
 - [ ] Session 14: the layout has two inline scripts (the `js` class, next-themes). A CSP needs a nonce or hashes for them.
 - [ ] Session 15: set `metadataBase` in `apps/web/src/app/layout.tsx` once the production URL is known.
+- [ ] Session 15: set the Vercel project's Root Directory to `apps/web` (that is where `vercel.json` and its daily cron live), and add `CRON_SECRET`, `TAOSTATS_API_KEY` and the three Supabase variables to Vercel. On the Hobby plan the cron fires at some minute of the 00:00 UTC hour.
 
 ## Session 01 notes (Dec 2)
 **Verified locally:** `pnpm -r lint`, `pnpm -r typecheck`, `pnpm -r test` (16 tests) and `pnpm build` pass; `ruff check` and `pytest` (1 test) pass in `services/chain`; `uvicorn app.main:app` answers `GET /health` with `{"ok": true}`. Layout checked in a real browser at 390 × 844, 768 × 1024, 1440 × 900 and at 960 / 961, in light and dark; no horizontal scroll at any size.
@@ -122,3 +130,36 @@
 - `.gitignore` keeps the private planning files ignored, as Sirhid asked, and now also ignores `.env*` (except `.env.example`), build output, virtualenvs and `.claude/`.
 - `SUBNETS` in `registry.ts` has `key, name, netuid, role, job`. `docsUrl` is left for Session 05, which verifies each URL first.
 - Tests use `httpx2` in the chain service: Starlette deprecated `httpx` for its test client.
+
+## Session 02 notes (Dec 10)
+**Verified locally:** `pnpm -r lint`, `pnpm -r typecheck`, `pnpm -r test` (152 tests, 136 new) and `pnpm build` pass. `pnpm ingest --dry-run` read and mapped all 137 live subnets from Taostats in 2.9 s. On the dev server, `/api/cron/ingest` answers 401 with no token or a wrong one, and with the right token reads Taostats and reaches the database.
+
+**Not done yet:** the migration is not applied to the Supabase project. The API keys cannot run DDL and the built-in browser is not signed in to Supabase, so this needs Sirhid: paste `supabase/migrations/0001_init.sql` into the SQL Editor and run it. Until then nothing is stored, and the acceptance checks (about 130 subnets with snapshots, at least 7 days of history for the top 20) are unproven against the real database. The migration itself is proven on an in-memory Postgres by `apps/web/test/migration.test.ts`.
+
+**Taostats, as verified on Dec 10 (details in `docs/integrations.md`):**
+- The API moved to `https://api.taostats.io/v1/...`; the old `/api/.../v1` paths are retired. Auth is `Authorization: <key>` with no `Bearer`.
+- Free plan: 5 requests a minute, 10,000 a month, no rate-limit headers. The daily ingest uses 4. A full 30-day backfill uses about 170 and takes about 35 minutes; `--skip-emission` cuts it to about 5.
+- 137 subnets are live (netuid 0 to 136), Root included as netuid 0.
+- Amounts are RAO in strings. We convert with string arithmetic and store exact decimals.
+
+**What each snapshot column means:**
+- `emission_share`: (pool injection + chain buy of the subnet's alpha) ÷ TAO emitted to all subnets in that block. Checked live: the sum over all subnets is the chain's 0.5 TAO per block.
+- `net_flow_tao_24h`: TAO bought minus TAO sold through the subnet pool in 24 hours. Negative means TAO left.
+- `validators` / `miners`: neurons with non-zero dividends / non-zero incentive, not registered slots. SN64 has 256 registered neurons, 14 validators and 15 miners by this measure.
+- Backfilled rows have no net flow and no validator or miner counts: Taostats serves no daily history for those.
+
+**Where this differs from the session prompt, and why:**
+- The route answers GET as well as POST. Vercel Cron calls with GET; POST alone would never run.
+- `vercel.json` is at `apps/web/vercel.json`, because the Next.js app is the Vercel project root in this monorepo.
+- `scripts/ingest.ts` and `scripts/backfill.ts` are thin command-line wrappers. The logic is in `apps/web/src/lib/data/` so it is linted, type-checked and tested. Run them with `pnpm ingest` and `pnpm backfill`.
+- `snapshots (netuid, taken_at desc)` is a **unique** index, so re-running the ingest or backfill updates rows instead of duplicating them.
+- The stub tables got a first set of columns, and `reports` got `is_public` (default false) because the "public ones" policy needs it.
+- Added `usage_daily` and `usage_by_subnet` as the aggregate views over `usage_events`. They run with the owner's rights on purpose; Supabase's linter will flag them as "security definer views", which is the intent here.
+
+**Other decisions:**
+- No Taostats SDK: plain `fetch` against the documented v1 API, validated with zod.
+- `apps/web/tsconfig.json` target is now ES2020 (BigInt literals). Next.js does not use this setting to compile, so the shipped code is unchanged.
+- `pnpm-workspace.yaml` sets `allowBuilds: esbuild: false`. tsx pulls in esbuild, pnpm 12 wants a decision on its install script, and esbuild runs without it.
+- New packages: `@supabase/supabase-js` 2.120, and for development `tsx` 4.23 and `@electric-sql/pglite` 0.6 (in-memory Postgres for the migration test).
+- Fixtures are real recordings of all 137 subnets, with two edits: `seven_day_prices` cut to 2 points, and the 87 contact emails replaced with a placeholder.
+- `scripts/generate-secret.mjs` (already in the working tree, used to make `CRON_SECRET`) is committed with this session.

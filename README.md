@@ -22,6 +22,7 @@ Taostats and read-only Finney chain reads are data sources, not subnet integrati
 | `apps/web` | Next.js app |
 | `services/chain` | FastAPI service for read-only Bittensor chain reads |
 | `supabase` | Database config and migrations |
+| `scripts` | Command-line jobs: ingest, backfill |
 | `docs` | Changelog and integration notes |
 
 ## Development
@@ -30,6 +31,14 @@ Taostats and read-only Finney chain reads are data sources, not subnet integrati
 pnpm install
 pnpm dev          # web app on http://localhost:3000
 pnpm lint && pnpm typecheck && pnpm test
+```
+
+Subnet data (needs `apps/web/.env.local`, copied from `apps/web/.env.example`, and `supabase/migrations/0001_init.sql` applied to the Supabase project):
+
+```bash
+pnpm ingest --dry-run   # read Taostats and map it; writes nothing
+pnpm ingest             # upsert every subnet and write one snapshot each
+pnpm backfill           # 30 days of daily history per subnet
 ```
 
 ```bash

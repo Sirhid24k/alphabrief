@@ -1,2 +1,7 @@
 packages:
   - "apps/*"
+# pnpm asks for a decision on every dependency that ships an install script.
+# esbuild (pulled in by tsx) works without its script: the binary comes from
+# the platform package, so the script stays off.
+allowBuilds:
+  esbuild: false
